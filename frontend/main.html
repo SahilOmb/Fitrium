@@ -2,64 +2,112 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>AI Fitness Tracker</title>
+    <title>Fitrium | AI Fitness Tracker</title>
     <link rel="stylesheet" href="main.css">
-    <link rel="icon" type="image/png" href="assets\ft-favicon.png">
+    <link rel="icon" type="image/png" href="assets/ft-favicon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 </head>
-
 <body>
 
-<div class="phone">
-    <div class="slides">
+    <!-- Top Navigation -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="assets/ft-favicon.png" alt="Fitrium Logo" class="brand-logo">
+            <span class="brand-name">FITRIUM<span class="dot">.AI</span></span>
+        </div>
 
-        <!-- Slide 1 -->
-        <div class="slide active">
-            <h2>Welcome</h2>
-            <p><b>Track.Train.Transform.</b></p>
+        <div class="nav-links">
+            <a href="#workouts">Exercises</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#diet-goals">Diet & Goals</a>
+        </div>
 
-            <div class="container">
+        <div class="nav-actions">
+            <span class="status-pill"><span class="status-dot"></span> Vision Engine Ready</span>
+            <button class="btn-primary" onclick="startWorkout()">Launch Camera</button>
+        </div>
+    </nav>
 
-                <div class="card large">
-                    <div class="text"><h2>Diet Plans</h2></div>
-                    <div class="icon">🍽️</div>
+    <!-- Main Hero Section -->
+    <main class="hero-container">
+        <div class="hero-left">
+            <p class="eyebrow">REAL-TIME POSE ESTIMATION • 33 BODY LANDMARKS</p>
+            <h1>Train with <span class="highlight">millimeter</span> precision.</h1>
+            <p class="subtitle">
+                Turn your webcam into an intelligent personal trainer. Instant rep counting, 
+                joint-angle tracking, and live posture correction powered by MediaPipe &amp; OpenCV.
+            </p>
+
+            <div class="hero-cta">
+                <button class="btn-primary btn-lg" onclick="startWorkout()">Start Live Session &rarr;</button>
+                <a href="#workouts" class="btn-secondary btn-lg">Explore 5 Workouts</a>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat">
+                    <strong>30 FPS</strong>
+                    <span>Real-time tracking</span>
                 </div>
-
-                <div class="row">
-                    <div class="card small">
-                        <div class="text"><h3>Track<br>Workouts</h3></div>
-                        <div class="icon">📊</div>
-                    </div>
-
-                    <div class="card small">
-                        <div class="text"><h3>Goals</h3></div>
-                        <div class="icon">🎯</div>
-                    </div>
+                <div class="stat">
+                    <strong>5 Modes</strong>
+                    <span>Strength &amp; bodyweight</span>
                 </div>
-
-                <br><br>
-
-                <button onclick="startWorkout()">Start Workout</button>
+                <div class="stat">
+                    <strong>100% Local</strong>
+                    <span>Zero cloud video upload</span>
+                </div>
             </div>
         </div>
 
-        <!-- Slide 2 -->
-        <div class="slide">
-            <h2>Find Buddies</h2>
-            <button onclick="startWorkout()">Start Workout</button>
+        <!-- Interactive Module Preview Card -->
+        <div class="hero-right" id="workouts">
+            <div class="preview-card">
+                <div class="card-header">
+                    <span class="card-label">ACTIVE MODULE PREVIEW</span>
+                    <span class="joint-badge" id="joint-badge">Joint: Shoulder • Elbow • Wrist</span>
+                </div>
+
+                <div class="emoji-box" id="workout-icon">💪</div>
+
+                <h2 id="workout-title">Full Body Excercise</h2>
+                <p id="workout-desc">
+                      Tracks full-body kinetic chain alignment, measuring hip depth, spine posture, 
+                      and knee stability across every repetition.
+                </p>
+
+                <div class="selector-label">Select a workout to inspect:</div>
+                <div class="workout-pills">
+                    <button class="pill" onclick="selectWorkout('squats', this)">Squats</button>
+                    <button class="pill" onclick="selectWorkout('biceps', this)">Biceps</button>
+                    <button class="pill" onclick="selectWorkout('curls', this)">Curls</button>
+                    <button class="pill" onclick="selectWorkout('pushups', this)">Pushups</button>
+                    <button class="pill" onclick="selectWorkout('deadlifts', this)">Deadlifts</button>
+                </div>
+
+                <button class="btn-dark" onclick="startWorkout()">Open Camera for This Workout</button>
+            </div>
         </div>
+    </main>
 
-        <!-- Slide 3 -->
-        <div class="slide">
-            <h2>Track Workout</h2>
-            <button onclick="startWorkout()">Track Workout</button>
+    <!-- 3-Step Feature Cards -->
+    <section class="steps-section" id="how-it-works">
+        <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>Position Your Webcam</h3>
+            <p>Step back 5–6 feet so your full upper or lower body joints are clearly visible in the frame.</p>
         </div>
+        <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>Select Exercise &amp; Start</h3>
+            <p>Choose your movement module and let OpenCV lock onto your 33 skeletal landmarks at 30 FPS.</p>
+        </div>
+        <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>Review Form Accuracy</h3>
+            <p>Get live rep counts, posture alerts, and save your session analytics to your Fitrium profile.</p>
+        </div>
+    </section>
 
-    </div>
-</div>
-
-<!-- ✅ ONLY ONE JS FILE -->
-<script src="main.js"></script>
-
+    <script src="main.js"></script>
 </body>
 </html>
