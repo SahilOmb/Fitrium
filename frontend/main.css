@@ -11,13 +11,12 @@ body {
     color: #ffffff;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    /* Dark tint overlay + background image */
-    background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.85)), 
-                      url('assets/istockphoto-479009182-612x612.jpg');
-    background-size: cover;       /* Stretches image to fill the screen */
-    background-position: center;  /* Centers the image */
-    background-repeat: no-repeat; /* Prevents tiling */
-    background-attachment: fixed; /* Keeps background still while scrolling */
+    
+    background-image:  url('assets/istockphoto-479009182-612x612.jpg');
+    background-size: cover;      
+    background-position: center;  
+    background-repeat: no-repeat; 
+    background-attachment: fixed; 
 }
 
 /* Navbar */
