@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitrium | BMI & Profile Setup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: #0f172a;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.85)), 
+                              url('assets/wallpaperfitrium.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .bmi-card {
+            background: #ffffff;
+            color: #141413;
+            width: 100%;
+            max-width: 420px;
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #ea4c23;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .bmi-card h2 {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #52525b;
+            margin-bottom: 24px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #27272a;
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #e4e4e7;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: #ea4c23;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background-color: #ea4c23;
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: #d63e17;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 16px;
+            background-color: #f4f4f5;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+        }
+
+        .bmi-score {
+            font-size: 28px;
+            font-weight: 800;
+            color: #141413;
+        }
+
+        .bmi-category {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .back-link {
+            margin-top: 20px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .back-link:hover {
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bmi-card">
+        <span class="eyebrow">FITRIUM METRICS</span>
+        <h2>BMI Calculator</h2>
+        <p class="subtitle">Enter your height and weight to check your Body Mass Index before training.</p>
+
+        <div class="input-group">
+            <label for="weight">Weight (kg)</label>
+            <input type="number" id="weight" placeholder="e.g. 70" step="0.1" min="1">
+        </div>
+
+        <div class="input-group">
+            <label for="height">Height (cm)</label>
+            <input type="number" id="height" placeholder="e.g. 175" step="0.1" min="1">
+        </div>
+
+        <button class="btn-primary" onclick="calculateBMI()">Calculate BMI</button>
+
+        <div class="result-box" id="result-box">
+            <div class="bmi-score" id="bmi-score">0.0</div>
+            <div class="bmi-category" id="bmi-category">Category</div>
+        </div>
+    </div>
+
+    <a href="index.html" class="back-link">&larr; Back to Home</a>
+
+    <script>
+        function calculateBMI() {
+            const weight = parseFloat(document.getElementById('weight').value);
+            const heightCm = parseFloat(document.getElementById('height').value);
+            const resultBox = document.getElementById('result-box');
+            const scoreEl = document.getElementById('bmi-score');
+            const categoryEl = document.getElementById('bmi-category');
+
+            if (!weight || !heightCm || weight <= 0 || heightCm <= 0) {
+                alert("Please enter valid positive numbers for weight and height.");
+                return;
+            }
+
+            // Convert cm to meters and calculate BMI
+            const heightM = heightCm / 100;
+            const bmi = (weight / (heightM * heightM)).toFixed(1);
+
+            let category = "";
+            let color = "";
+
+            if (bmi < 18.5) {
+                category = "Underweight";
+                color = "#2563eb";
+            } else if (bmi < 25) {
+                category = "Normal weight";
+                color = "#15803d";
+            } else if (bmi < 30) {
+                category = "Overweight";
+                color = "#d97706";
+            } else {
+                category = "Obesity";
+                color = "#dc2626";
+            }
+
+            scoreEl.textContent = bmi;
+            categoryEl.textContent = category;
+            categoryEl.style.color = color;
+            resultBox.style.display = "block";
+        }
+    </script>
+</body>
+</html>
