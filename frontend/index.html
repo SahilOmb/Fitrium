@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitrium | AI Fitness Trainer</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/png" href="assets/image_29e715ba.png">
+</head>
+<body class="dark-theme">
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+          <img src="assets/image_29e715ba.png" alt="Fitrium Logo" class="brand-logo" />
+  <span class="brand-name">FITRIUM<span class="lime-text">.</span></span>
+
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-label">WORKSPACE</p>
+        <button class="nav-item active" data-target="home">⌂ Home</button>
+        <button class="nav-item" data-target="dashboard">▦ Dashboard</button>
+        <button class="nav-item" data-target="exercises">♧ Exercises</button>
+        <button class="nav-item" data-target="workout">◉ AI Live Workout</button>
+        <button class="nav-item" data-target="progress">↗ Progress</button>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-label">PERSONAL</p>
+        <button class="nav-item" data-target="profile">♙ My Profile</button>
+        <button class="nav-item" data-target="settings">⚙ Settings</button>
+      </div>
+
+      <div class="sidebar-card">
+        <span class="accent-icon">✦</span>
+        <h4>Keep your momentum</h4>
+        <p>Small steps. Strong results.</p>
+        <button class="btn-link" data-target="workout">Start a session →</button>
+      </div>
+
+      <button class="nav-item logout-btn" data-target="auth">↪ Log out</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn">☰</button>
+          <div>
+            <span class="eyebrow">YOUR FITNESS SPACE</span>
+            <h2>Welcome to Fitrium</h2>
+          </div>
+        </div>
+        <div class="user-pill" data-target="profile">
+          <span class="avatar">A</span>
+          <span><strong>Atharva</strong> · Member</span>
+        </div>
+      </header>
+
+      <!-- SECTION: HOME -->
+      <section id="home" class="page-section active">
+       <div class="hero-card">
+  <!-- Left Column -->
+  <div class="hero-left">
+    <div class="hero-pill">
+      <span class="dot"></span> YOUR AI FITNESS COMPANION
+    </div>
+
+    <h1 class="hero-title">
+      Train smarter.<br />
+      <span class="lime-text">Move better.</span><br />
+      Get stronger.
+    </h1>
+
+    <p class="hero-sub">
+      Your personal fitness space to track movement, improve exercise form and build consistency — one workout at a time.
+    </p>
+
+    <div class="btn-row">
+      <button class="btn-primary" data-target="workout">Start Training &nbsp; →</button>
+      <button class="btn-secondary" data-target="exercises">Explore Exercises</button>
+    </div>
+
+    <div class="hero-proof">
+      <div class="avatar-stack">
+        <span>A</span>
+        <span>F</span>
+        <span class="plus">+</span>
+      </div>
+      <p>Build a stronger routine, at your pace.</p>
+    </div>
+  </div>
+
+  <!-- Right Column -->
+  <div class="hero-right">
+    <div class="orbit-ring outer"></div>
+    <div class="orbit-ring inner"></div>
+
+    <div class="floating-badge top-right">✦ AI POWERED</div>
+
+    <div class="center-emblem">
+      <img src="assets/image_29e715ba.png" alt="Fitrium Logo" class="center-logo" />
+    </div>
+
+    <div class="floating-badge bottom-left">
+      <span class="dot"></span> READY TO TRAIN
+    </div>
+  </div>
+</div>
+
+
+        <div class="section-header">
+          <span class="eyebrow">MADE FOR YOUR GOALS</span>
+          <h2>Why choose <em>Fitrium?</em></h2>
+          <p>Everything you need to make every rep count.</p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <span class="card-icon">◎</span>
+            <h3>AI Pose Detection</h3>
+            <p>Use your camera to identify body landmarks during supported exercises.</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">↻</span>
+            <h3>Rep Counting</h3>
+            <p>Track repetitions and keep a clear view of your training session.</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">⌁</span>
+            <h3>Form Feedback</h3>
+            <p>Get a dedicated space for exercise guidance and technique feedback.</p>
+          </div>
+          <div class="card">
+            <span class="card-icon">▥</span>
+            <h3>Progress Tracking</h3>
+            <p>Review your workout history, activity and consistency over time.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: DASHBOARD -->
+      <section id="dashboard" class="page-section">
+        <div class="section-header row-between">
+          <div>
+            <span class="eyebrow">YOUR TRAINING OVERVIEW</span>
+            <h1>Let's make today count, Atharva.</h1>
+            <p>Consistency beats perfection. Ready for your next session?</p>
+          </div>
+          <button class="btn-primary" data-target="workout">Start a workout →</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="card stat-card">
+            <span class="stat-label">Total workouts ▣</span>
+            <h3>24 <small class="trend">↗ 4 this week</small></h3>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Repetitions ↻</span>
+            <h3>856 <small class="trend">↗ 120 this week</small></h3>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Active time ◷</span>
+            <h3>18.5 hrs <small>This month</small></h3>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Calories ♨</span>
+            <h3>3,450 <small>Estimated · this month</small></h3>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Weekly workout activity</h3>
+            <div class="bar-chart">
+              <div class="bar-col"><div class="bar" style="height: 60%"></div><span>Mon</span></div>
+              <div class="bar-col"><div class="bar" style="height: 85%"></div><span>Tue</span></div>
+              <div class="bar-col"><div class="bar" style="height: 40%"></div><span>Wed</span></div>
+              <div class="bar-col"><div class="bar active" style="height: 75%"></div><span>Thu</span></div>
+              <div class="bar-col"><div class="bar" style="height: 20%"></div><span>Fri</span></div>
+              <div class="bar-col"><div class="bar" style="height: 90%"></div><span>Sat</span></div>
+              <div class="bar-col"><div class="bar" style="height: 50%"></div><span>Sun</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Workout history</h3>
+            <ul class="history-list">
+              <li><span>💪 <strong>Upper body</strong> · Today · 35 min</span><span class="status-pill">Completed</span></li>
+              <li><span>🦵 <strong>Lower body</strong> · Yesterday · 42 min</span><span class="status-pill">Completed</span></li>
+              <li><span>⚡ <strong>Full body</strong> · Monday · 30 min</span><span class="status-pill">Completed</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: EXERCISES -->
+      <section id="exercises" class="page-section">
+        <div class="section-header">
+          <span class="eyebrow">MOVE WITH PURPOSE</span>
+          <h1>Exercise <em>library</em></h1>
+          <p>Choose a movement and start working towards better form and strength.</p>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">All exercises</button>
+          <button class="filter-btn" data-filter="upper">Upper body</button>
+          <button class="filter-btn" data-filter="lower">Lower body</button>
+          <button class="filter-btn" data-filter="core">Core</button>
+        </div>
+
+        <div class="grid-3" id="exerciseGrid">
+          <div class="card exercise-card" data-category="lower">
+            <span class="tag">🏋 LOWER BODY · Beginner · 3 sets × 12 reps</span>
+            <h3>Bodyweight Squat</h3>
+            <p>Build lower-body strength and practice controlled movement.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+          <div class="card exercise-card" data-category="upper">
+            <span class="tag">💪 UPPER BODY · Beginner · 3 sets × 12 reps</span>
+            <h3>Biceps Curl</h3>
+            <p>Train your biceps with a steady, controlled curl.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+          <div class="card exercise-card" data-category="upper">
+            <span class="tag">🤸 UPPER BODY · Intermediate · 3 sets × 10 reps</span>
+            <h3>Push-up</h3>
+            <p>Develop chest, shoulder and triceps strength.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+          <div class="card exercise-card" data-category="lower">
+            <span class="tag">🏋♂ LOWER BODY · Intermediate · 3 sets × 8 reps</span>
+            <h3>Deadlift</h3>
+            <p>Practice a strong hip hinge and full-body coordination.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+          <div class="card exercise-card" data-category="lower">
+            <span class="tag">🦵 LOWER BODY · Beginner · 3 sets × 10 reps</span>
+            <h3>Reverse Lunge</h3>
+            <p>Work on balance, stability and single-leg strength.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+          <div class="card exercise-card" data-category="core">
+            <span class="tag">⚡ CORE · Beginner · 3 sets × 30 sec</span>
+            <h3>Plank</h3>
+            <p>Build core endurance while maintaining a stable position.</p>
+            <button class="btn-link" data-target="workout">View exercise →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: AI LIVE WORKOUT -->
+      <section id="workout" class="page-section">
+        <div class="section-header">
+          <span class="eyebrow">YOUR TRAINING STUDIO</span>
+          <h1>AI Live <em>Workout</em></h1>
+          <p>Camera, live session summary and workout plans — together in one workspace.</p>
+        </div>
+
+        <div class="workout-grid">
+          <!-- Camera Box -->
+          <div class="card">
+            <div class="row-between">
+              <h3>Movement preview</h3>
+              <span class="badge" id="cameraTimer">FITRIUM · LIVE PREVIEW 00:00</span>
+            </div>
+            <div class="camera-box">
+              <video id="webcam" autoplay playsinline muted></video>
+              <div id="cameraPlaceholder" class="camera-placeholder">
+                <span>◎</span>
+                <h4>Your camera view</h4>
+                <p>Allow camera access to preview your workout space.</p>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="startCamBtn" class="btn-primary">Start camera</button>
+              <button id="stopCamBtn" class="btn-secondary">Stop camera</button>
+            </div>
+            <div class="feedback-box">
+              <strong>✦ Form feedback</strong>
+              <p id="formFeedbackText">Start your camera and workout. AI feedback will appear here once connected to the pose-detection backend.</p>
+            </div>
+          </div>
+
+          <!-- Live Summary -->
+          <div class="card">
+            <h3>Workout summary</h3>
+            <label class="field-label">SELECT EXERCISE</label>
+            <select id="exerciseSelect" class="input">
+              <option value="Squats">Squats</option>
+              <option value="Biceps Curls">Biceps Curls</option>
+              <option value="Pushups">Pushups</option>
+              <option value="Deadlifts">Deadlifts</option>
+              <option value="Lunges">Lunges</option>
+              <option value="Plank">Plank</option>
+            </select>
+
+            <div class="rep-display">
+              <span>REPETITIONS</span>
+              <h2 id="repCount">00</h2>
+              <small>Target: 15 reps (<span id="repPercent">0%</span>)</small>
+            </div>
+
+            <div class="mini-stats">
+              <div><span>◷ Duration</span><strong id="sessionDuration">00:00</strong></div>
+              <div><span>♨ Calories</span><strong id="sessionCalories">0 kcal</strong></div>
+            </div>
+
+            <div class="btn-row">
+              <button id="addRepBtn" class="btn-secondary">+ Add demo rep</button>
+              <button id="finishWorkoutBtn" class="btn-primary">Finish workout</button>
+              <button id="resetSessionBtn" class="btn-secondary">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PROGRESS -->
+      <section id="progress" class="page-section">
+        <div class="section-header">
+          <span class="eyebrow">MEASURE YOUR CONSISTENCY</span>
+          <h1>Your <em>progress</em></h1>
+        </div>
+        <div class="grid-3">
+          <div class="card"><h4>🏆 First workout</h4><p>You've started your journey.</p></div>
+          <div class="card"><h4>🔥 10 sessions completed</h4><p>Consistency is building.</p></div>
+          <div class="card"><h4>💪 500 reps completed</h4><p>Keep showing up.</p></div>
+        </div>
+      </section>
+
+      <!-- SECTION: PROFILE -->
+      <section id="profile" class="page-section">
+        <div class="section-header">
+          <span class="eyebrow">YOUR PERSONAL SPACE</span>
+          <h1>My <em>profile</em></h1>
+        </div>
+        <form class="card form-card" id="profileForm">
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Full name</label>
+              <input class="input" type="text" value="Atharva Shirawale" />
+            </div>
+            <div>
+              <label class="field-label">Email address</label>
+              <input class="input" type="email" value="atharva@example.com" />
+            </div>
+            <div>
+              <label class="field-label">Age</label>
+              <input class="input" type="number" value="21" />
+            </div>
+            <div>
+              <label class="field-label">Height (cm)</label>
+              <input class="input" type="number" value="170" />
+            </div>
+            <div>
+              <label class="field-label">Weight (kg)</label>
+              <input class="input" type="number" value="72" />
+            </div>
+            <div>
+              <label class="field-label">Fitness goal</label>
+              <select class="input">
+                <option selected>Build strength</option>
+                <option>Improve fitness</option>
+                <option>Build muscle</option>
+                <option>Weight management</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Save changes</button>
+        </form>
+      </section>
+
+      <!-- SECTION: SETTINGS -->
+      <section id="settings" class="page-section">
+        <div class="section-header">
+          <span class="eyebrow">MAKE FITRIUM YOURS</span>
+          <h1>Account <em>settings</em></h1>
+        </div>
+        <div class="card form-card">
+          <div class="setting-row">
+            <div><strong>Workout reminders</strong><p>Receive reminders to stay consistent.</p></div>
+            <input type="checkbox" checked />
+          </div>
+          <div class="setting-row">
+            <div><strong>Progress notifications</strong><p>Get updates about your milestones.</p></div>
+            <input type="checkbox" checked />
+          </div>
+          <div class="setting-row">
+            <div><strong>Sound feedback</strong><p>Enable sounds during a workout.</p></div>
+            <input type="checkbox" />
+          </div>
+          <div class="setting-row">
+            <div><strong>Dark appearance</strong><p>Use the Fitrium dark interface.</p></div>
+            <input type="checkbox" id="themeToggle" checked />
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: AUTH (LOGIN / SIGNUP) -->
+      <section id="auth" class="page-section">
+        <div class="grid-2">
+          <form class="card" id="loginForm">
+            <span class="eyebrow">GOOD TO SEE YOU</span>
+            <h2>Log in to your account</h2>
+            <label class="field-label">Email address</label>
+            <input class="input" type="email" required placeholder="atharva@example.com" />
+            <label class="field-label">Password</label>
+            <input class="input" type="password" required placeholder="••••••••" />
+            <button type="submit" class="btn-primary">Log in →</button>
+          </form>
+
+          <form class="card" id="signupForm">
+            <span class="eyebrow">JOIN THE COMMUNITY</span>
+            <h2>Create your account</h2>
+            <label class="field-label">Full name</label>
+            <input class="input" type="text" required placeholder="Atharva Shirawale" />
+            <label class="field-label">Email address</label>
+            <input class="input" type="email" required placeholder="atharva@example.com" />
+            <label class="field-label">Password</label>
+            <input class="input" type="password" required placeholder="••••••••" />
+            <button type="submit" class="btn-primary">Create account →</button>
+          </form>
+        </div>
+      </section>
+
+      <footer class="footer">
+        F FITRIUM. Train smarter. Move better. Get stronger. © 2026 Fitrium. All rights reserved.
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
