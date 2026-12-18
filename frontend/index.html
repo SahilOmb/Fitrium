@@ -23,7 +23,6 @@
         <button class="nav-item" data-target="dashboard">▦ Dashboard</button>
         <button class="nav-item" data-target="exercises">♧ Exercises</button>
         <button class="nav-item" data-target="workout">◉ AI Live Workout</button>
-        <button class="nav-item" data-target="progress">↗ Progress</button>
       </div>
 
       <div class="nav-group">
@@ -193,6 +192,133 @@
             </ul>
           </div>
         </div>
+
+        <div style="margin-bottom: 20px;">
+  <span style="display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #a3e635; text-transform: uppercase; margin-bottom: 6px;">
+    BODY METRICS &amp; RECOVERY
+  </span>
+  <h2 style="margin: 0 0 6px 0; font-size: 26px; font-weight: 800; color: #f8fafc;">
+    Smart Body &amp; <span style="color: #a3e635;">Fuel</span> Calculators
+  </h2>
+  <p style="margin: 0; font-size: 14px; color: #94a3b8;">
+    Calculate your BMI, daily calorie macros, and workout hydration targets in real time.
+  </p>
+</div>
+
+<div style="max-width: 750px; margin: 30px auto; font-family: system-ui, -apple-system, sans-serif; color: #f8fafc;">
+
+  <!-- 3 Lime Toggle Buttons -->
+  <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+    <button type="button" id="btn-bmi" onclick="switchCalc('bmi')" 
+      style="flex: 1; min-width: 160px; padding: 14px 18px; background: #a3e635; color: #0f172a; border: 2px solid #a3e635; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;">
+      ⚖️ BMI Calculator
+    </button>
+
+    <button type="button" id="btn-tdee" onclick="switchCalc('tdee')" 
+      style="flex: 1; min-width: 160px; padding: 14px 18px; background: rgba(163, 230, 53, 0.12); color: #a3e635; border: 2px solid #a3e635; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;">
+      🔥 TDEE & Macros
+    </button>
+
+    <button type="button" id="btn-water" onclick="switchCalc('water')" 
+      style="flex: 1; min-width: 160px; padding: 14px 18px; background: rgba(163, 230, 53, 0.12); color: #a3e635; border: 2px solid #a3e635; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;">
+      💧 Hydration Target
+    </button>
+  </div>
+
+  <!-- Calculator Box -->
+  <div style="background: #111827; border: 1px solid #a3e635; border-radius: 14px; padding: 24px;">
+
+    <!-- Inputs -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 20px;">
+      <div>
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Weight (kg)</label>
+        <input type="number" id="calc-weight" value="70" oninput="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+      </div>
+
+      <div>
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Height (cm)</label>
+        <input type="number" id="calc-height" value="175" oninput="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+      </div>
+
+      <div id="wrap-age" style="display: none;">
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Age (yrs)</label>
+        <input type="number" id="calc-age" value="22" oninput="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+      </div>
+
+      <div id="wrap-gender" style="display: none;">
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Gender</label>
+        <select id="calc-gender" onchange="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+
+      <div id="wrap-activity" style="display: none;">
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Activity Level</label>
+        <select id="calc-activity" onchange="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+          <option value="1.2">Sedentary (1.2x)</option>
+          <option value="1.375">Light (1-3 days/wk)</option>
+          <option value="1.55" selected>Moderate (3-5 days/wk)</option>
+          <option value="1.725">Active (6-7 days/wk)</option>
+        </select>
+      </div>
+
+      <div id="wrap-session" style="display: none;">
+        <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px;">Workout Session (mins)</label>
+        <input type="number" id="calc-session" value="45" oninput="calculateAll()" 
+          style="width: 100%; box-sizing: border-box; padding: 10px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 15px;">
+      </div>
+    </div>
+
+    <!-- PANEL 1: BMI Result -->
+    <div id="panel-bmi" style="background: rgba(163, 230, 53, 0.08); border-radius: 10px; padding: 16px;">
+      <div style="font-size: 13px; color: #a3e635; font-weight: 600;">BODY MASS INDEX (BMI)</div>
+      <div style="font-size: 28px; font-weight: 800; margin: 4px 0;"><span id="res-bmi">22.9</span> <span id="res-bmi-cat" style="font-size: 15px; font-weight: 600; color: #a3e635;">(Normal Weight)</span></div>
+    </div>
+
+    <!-- PANEL 2: TDEE & Macros Result -->
+    <div id="panel-tdee" style="display: none; background: rgba(163, 230, 53, 0.08); border-radius: 10px; padding: 16px;">
+      <div style="font-size: 13px; color: #a3e635; font-weight: 600;">DAILY CALORIES & MACROS (30P / 40C / 30F)</div>
+      <div style="font-size: 26px; font-weight: 800; margin: 6px 0;"><span id="res-tdee">2600</span> kcal / day</div>
+      <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: #cbd5e1; margin-top: 8px;">
+        <span>🥩 Protein: <strong id="res-protein" style="color: #fff;">195g</strong></span>
+        <span>🍚 Carbs: <strong id="res-carbs" style="color: #fff;">260g</strong></span>
+        <span>🥑 Fats: <strong id="res-fats" style="color: #fff;">87g</strong></span>
+      </div>
+    </div>
+
+    <!-- PANEL 3: Hydration Target Result -->
+    <div id="panel-water" style="display: none; background: rgba(163, 230, 53, 0.08); border-radius: 10px; padding: 16px;">
+      <div style="font-size: 13px; color: #a3e635; font-weight: 600;">DAILY HYDRATION TARGET</div>
+      <div style="font-size: 28px; font-weight: 800; margin: 4px 0;"><span id="res-water-total">2.84</span> Liters / day</div>
+      <div style="font-size: 13px; color: #cbd5e1;">
+        Base (<span id="res-water-base">2.31</span> L) + Workout Bonus (<span id="res-water-bonus" style="color: #a3e635;">+0.53</span> L)
+      </div>
+    </div>
+
+    <!-- Calculate + Save Buttons -->
+    <div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <span id="save-status" style="font-size: 13px; color: #a3e635;"></span>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" onclick="calculateAll()" 
+          style="padding: 10px 20px; background: rgba(163, 230, 53, 0.15); color: #a3e635; border: 2px solid #a3e635; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          Calculate
+        </button>
+        <button type="button" onclick="saveProfileMetrics()" 
+          style="padding: 10px 20px; background: #a3e635; color: #0f172a; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;">
+          Save Final Values to Profile
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+        
       </section>
 
       <!-- SECTION: EXERCISES -->
@@ -235,19 +361,33 @@
             <p>Practice a strong hip hinge and full-body coordination.</p>
             <button class="btn-link" data-target="workout">View exercise →</button>
           </div>
-          <div class="card exercise-card" data-category="lower">
-            <span class="tag">🦵 LOWER BODY · Beginner · 3 sets × 10 reps</span>
-            <h3>Reverse Lunge</h3>
-            <p>Work on balance, stability and single-leg strength.</p>
-            <button class="btn-link" data-target="workout">View exercise →</button>
-          </div>
-          <div class="card exercise-card" data-category="core">
-            <span class="tag">⚡ CORE · Beginner · 3 sets × 30 sec</span>
-            <h3>Plank</h3>
-            <p>Build core endurance while maintaining a stable position.</p>
-            <button class="btn-link" data-target="workout">View exercise →</button>
-          </div>
         </div>
+<br>
+<br><p>
+
+
+</p>
+         <div class="section-header">
+          <span class="eyebrow">MEASURE YOUR CONSISTENCY</span>
+          <h1>Your <em>progress</em></h1>
+        </div>
+        <div class="grid-3">
+  <div class="card" style="background: rgba(163, 230, 53, 0.08) !important; border: 1px solid #a3e635 !important; border-radius: 12px; padding: 20px;">
+    <h4 style="color: #a3e635 !important; margin-top: 0;">🏆 First workout</h4>
+    <p style="color: #cbd5e1 !important; margin-bottom: 0;">You've started your journey.</p>
+  </div>
+
+  <div class="card" style="background: rgba(163, 230, 53, 0.08) !important; border: 1px solid #a3e635 !important; border-radius: 12px; padding: 20px;">
+    <h4 style="color: #a3e635 !important; margin-top: 0;">🔥 10 sessions completed</h4>
+    <p style="color: #cbd5e1 !important; margin-bottom: 0;">Consistency is building.</p>
+  </div>
+
+  <div class="card" style="background: rgba(163, 230, 53, 0.08) !important; border: 1px solid #a3e635 !important; border-radius: 12px; padding: 20px;">
+    <h4 style="color: #a3e635 !important; margin-top: 0;">💪 500 reps completed</h4>
+    <p style="color: #cbd5e1 !important; margin-bottom: 0;">Keep showing up.</p>
+  </div>
+</div>
+
       </section>
 
       <!-- SECTION: AI LIVE WORKOUT -->
@@ -313,19 +453,6 @@
               <button id="resetSessionBtn" class="btn-secondary">Reset</button>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- SECTION: PROGRESS -->
-      <section id="progress" class="page-section">
-        <div class="section-header">
-          <span class="eyebrow">MEASURE YOUR CONSISTENCY</span>
-          <h1>Your <em>progress</em></h1>
-        </div>
-        <div class="grid-3">
-          <div class="card"><h4>🏆 First workout</h4><p>You've started your journey.</p></div>
-          <div class="card"><h4>🔥 10 sessions completed</h4><p>Consistency is building.</p></div>
-          <div class="card"><h4>💪 500 reps completed</h4><p>Keep showing up.</p></div>
         </div>
       </section>
 

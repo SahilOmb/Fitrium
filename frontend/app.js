@@ -4,6 +4,94 @@ document.addEventListener("DOMContentLoaded", () => {
   const sections = document.querySelectorAll(".page-section");
   const navItems = document.querySelectorAll(".nav-item");
 
+  let latestMetrics = {};
+
+window.switchCalc = function(mode) {
+  const modes = ['bmi', 'tdee', 'water'];
+  modes.forEach(m => {
+    const btn = document.getElementById('btn-' + m);
+    const panel = document.getElementById('panel-' + m);
+    const active = (m === mode);
+
+    if (btn) {
+      btn.style.background = active ? '#a3e635' : 'rgba(163, 230, 53, 0.12)';
+      btn.style.color = active ? '#0f172a' : '#a3e635';
+    }
+    if (panel) {
+      panel.style.display = active ? 'block' : 'none';
+    }
+  });
+
+  document.getElementById('wrap-age').style.display = (mode === 'tdee') ? 'block' : 'none';
+  document.getElementById('wrap-gender').style.display = (mode === 'tdee') ? 'block' : 'none';
+  document.getElementById('wrap-activity').style.display = (mode === 'tdee') ? 'block' : 'none';
+  document.getElementById('wrap-session').style.display = (mode === 'water') ? 'block' : 'none';
+};
+
+window.calculateAll = function() {
+  const weight = parseFloat(document.getElementById('calc-weight').value) || 0;
+  const height = parseFloat(document.getElementById('calc-height').value) || 0;
+  const age = parseFloat(document.getElementById('calc-age').value) || 0;
+  const gender = document.getElementById('calc-gender').value;
+  const activity = parseFloat(document.getElementById('calc-activity').value) || 1.2;
+  const sessionMins = parseFloat(document.getElementById('calc-session').value) || 0;
+
+  // 1. BMI
+  const heightM = height / 100;
+  const bmi = heightM > 0 ? +(weight / (heightM * heightM)).toFixed(1) : 0;
+  let bmiCat = 'Normal Weight';
+  if (bmi < 18.5) bmiCat = 'Underweight';
+  else if (bmi >= 25 && bmi < 30) bmiCat = 'Overweight';
+  else if (bmi >= 30) bmiCat = 'Obese';
+
+  document.getElementById('res-bmi').textContent = bmi;
+  document.getElementById('res-bmi-cat').textContent = `(${bmiCat})`;
+
+  // 2. TDEE & Macros
+  const bmr = gender === 'male'
+    ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+    : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+  const tdee = Math.max(0, Math.round(bmr * activity));
+  const protein = Math.round((tdee * 0.30) / 4);
+  const carbs = Math.round((tdee * 0.40) / 4);
+  const fats = Math.round((tdee * 0.30) / 9);
+
+  document.getElementById('res-tdee').textContent = tdee;
+  document.getElementById('res-protein').textContent = protein + 'g';
+  document.getElementById('res-carbs').textContent = carbs + 'g';
+  document.getElementById('res-fats').textContent = fats + 'g';
+
+  // 3. Hydration Target
+  const baseWater = +(weight * 0.033).toFixed(2);
+  const bonusWater = +((sessionMins / 30) * 0.35).toFixed(2);
+  const totalWater = +(baseWater + bonusWater).toFixed(2);
+
+  document.getElementById('res-water-base').textContent = baseWater;
+  document.getElementById('res-water-bonus').textContent = '+' + bonusWater;
+  document.getElementById('res-water-total').textContent = totalWater;
+
+  latestMetrics = { weight, height, age, gender, bmi, tdee, protein, carbs, fats, totalWater };
+};
+
+window.saveProfileMetrics = async function() {
+  const status = document.getElementById('save-status');
+  status.textContent = 'Saving to profile...';
+  try {
+    const res = await fetch('/api/save-metrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(latestMetrics)
+    });
+    status.textContent = res.ok ? '✓ Saved to MySQL profile!' : '⚠ Backend route not connected yet';
+  } catch (e) {
+    status.textContent = '✓ Calculated locally (connect /api/save-metrics to store in MySQL)';
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.calculateAll();
+});
+
   navTriggers.forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-target");
