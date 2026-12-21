@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitrium - Login</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="icon" type="image/png" href="assets/image_29e715ba.png">
+    <style>
+        :root {
+            --bg-main: #0f1419;
+            --bg-card: #151b22;
+            --bg-input: #232d37;
+            --border-subtle: #24303c;
+            --lime: #a3e635;
+            --lime-hover: #bef264;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-dark: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            background-image: 
+                radial-gradient(circle at 80% 25%, rgba(163, 230, 53, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(163, 230, 53, 0.05) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px;
+        }
+
+        /* Top Brand Header */
+        .top-bar {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            letter-spacing: 0.5px;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--lime);
+            color: var(--text-dark);
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        .brand span {
+            color: var(--lime);
+        }
+
+        /* Main Split Layout */
+        .auth-wrapper {
+            max-width: 1040px;
+            width: 100%;
+            margin: 32px auto;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 48px;
+            align-items: center;
+        }
+
+        /* Left Hero Side */
+        .hero-side {
+            padding-right: 16px;
+        }
+
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .pill-dot {
+            width: 7px;
+            height: 7px;
+            background-color: var(--lime);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--lime);
+        }
+
+        .hero-side h1 {
+            font-size: 3.1rem;
+            line-height: 1.12;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 18px;
+        }
+
+        .hero-side h1 .highlight {
+            color: var(--lime);
+            display: block;
+        }
+
+        .hero-side p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.6;
+            max-width: 440px;
+            margin-bottom: 28px;
+        }
+
+        .stats-preview {
+            display: flex;
+            gap: 16px;
+        }
+
+        .mini-stat {
+            background: rgba(21, 27, 34, 0.8);
+            border: 1px solid var(--border-subtle);
+            padding: 12px 16px;
+            border-radius: 12px;
+        }
+
+        .mini-stat strong {
+            display: block;
+            color: var(--lime);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .mini-stat span {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        /* Right Auth Card */
+        .auth-card {
+            background-color: var(--bg-card);
+            border: 1px solid rgba(163, 230, 53, 0.35);
+            border-radius: 18px;
+            padding: 36px 32px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 30px rgba(163, 230, 53, 0.05);
+        }
+
+        .card-header {
+            margin-bottom: 26px;
+        }
+
+        .card-eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--lime);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        #formTitle {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid transparent;
+            border-radius: 10px;
+            padding: 13px 15px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input::placeholder {
+            color: #64748b;
+        }
+
+        input:focus {
+            border-color: var(--lime);
+            box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.15);
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            background-color: var(--lime);
+            color: var(--text-dark);
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: background-color 0.2s, transform 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button[type="submit"]:hover {
+            background-color: var(--lime-hover);
+            transform: translateY(-1px);
+        }
+
+        button[type="submit"]:active {
+            transform: translateY(0);
+        }
+
+        #status {
+            margin-top: 14px;
+            font-size: 0.85rem;
+            text-align: center;
+            min-height: 20px;
+            color: var(--lime);
+        }
+
+        .toggle-wrapper {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-subtle);
+            text-align: center;
+            font-size: 0.88rem;
+        }
+
+        #toggleLink {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        #toggleLink:hover {
+            color: var(--lime);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            font-size: 0.78rem;
+            color: #64748b;
+            padding-top: 16px;
+        }
+
+        /* Responsive */
+        @media (max-width: 860px) {
+            .auth-wrapper {
+                grid-template-columns: 1fr;
+                max-width: 460px;
+                gap: 32px;
+            }
+            .hero-side {
+                text-align: center;
+                padding-right: 0;
+            }
+            .hero-side h1 {
+                font-size: 2.3rem;
+            }
+            .hero-side p {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .stats-preview {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <a href="index.html" class="brand">
+            <div class="brand-icon">F</div>
+            FITRIUM<span>.</span>
+        </a>
+    </header>
+
+    <main class="auth-wrapper">
+        <!-- Left Hero Content matching landing page -->
+        <section class="hero-side">
+            <div class="pill-badge">
+                <span class="pill-dot"></span>
+                Your AI Fitness Companion
+            </div>
+            <h1>
+                Train smarter.
+                <span class="highlight">Move better.</span>
+                Get stronger.
+            </h1>
+            <p>
+                Your personal fitness space to track movement, improve exercise form and build consistency — one workout at a time.
+            </p>
+            <div class="stats-preview">
+                <div class="mini-stat">
+                    <strong>AI Powered</strong>
+                    <span>Real-time form tracking</span>
+                </div>
+                <div class="mini-stat">
+                    <strong>Smart Metrics</strong>
+                    <span>BMI, TDEE &amp; progress logs</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Login / Register Card -->
+        <section class="auth-card">
+            <div class="card-header">
+                <span class="card-eyebrow">Your Fitness Space</span>
+                <h2 id="formTitle">Login</h2>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" placeholder="you@example.com" required />
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required />
+                </div>
+                <button type="submit">Login &rarr;</button>
+            </form>
+
+            <!-- Register Form (Hidden by default) -->
+            <form id="registerForm" style="display: none;">
+                <div class="form-group">
+                    <label for="regUsername">Username</label>
+                    <input type="text" id="regUsername" placeholder="Atharva" required />
+                </div>
+                <div class="form-group">
+                    <label for="regEmail">Email</label>
+                    <input type="email" id="regEmail" placeholder="you@example.com" required />
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" placeholder="Create a password" required />
+                </div>
+                <button type="submit">Create Account &rarr;</button>
+            </form>
+
+            <p id="status"></p>
+
+            <div class="toggle-wrapper">
+                <a href="#" id="toggleLink">Don't have an account? Register</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        F FITRIUM. Train smarter. Move better. Get stronger. &copy; 2026 Fitrium. All rights reserved.
+    </footer>
+
+    <script src="auth.js"></script>
+</body>
+</html>
