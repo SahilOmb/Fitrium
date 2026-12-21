@@ -46,4 +46,4 @@ while True:
 
 cap.release()
 detector.close()
-cv2.destroyAllWindows()
+cv2.destroyAllWindows() 
