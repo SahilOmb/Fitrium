@@ -5,17 +5,21 @@ from pydantic import BaseModel
 from passlib.context import CryptContext
 import mysql.connector
 import jwt
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # --- Configuration ---
-SECRET_KEY = "1234566890"
+SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
-DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "zxcvbnm$15092003",
-    "database": "fitrium_db"
-}
 
+DB_CONFIG = {
+    "host": os.getenv("DB_HOST"),
+    "user": os.getenv("DB_USER"),
+    "password": os.getenv("DB_PASSWORD"),
+    "database": os.getenv("DB_NAME")
+}
 
 app = FastAPI()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
