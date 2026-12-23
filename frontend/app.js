@@ -1,26 +1,130 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    // 0. Verify Auth & Display Logged-in User
+  const API_BASE = "http://127.0.0.1:8000";
+
+    function getAuthToken() {
+    return (
+      localStorage.getItem("fitrium_token") ||
+      localStorage.getItem("access_token") ||
+      localStorage.getItem("token") ||
+      ""
+    );
+  }
+
+  function applyUserUI(rawName, rawEmail) {
+    const clean = (rawName || "User").trim();
+    const displayName = clean.charAt(0).toUpperCase() + clean.slice(1);
+    const email = (rawEmail ?? localStorage.getItem("fitrium_email") ?? "").trim();
+
+    const userNameEl = document.getElementById("userName");
+    const userAvatarEl = document.getElementById("userAvatar");
+    const greetingEl = document.getElementById("dashboardGreeting");
+
+    if (userNameEl) userNameEl.textContent = displayName;
+    if (userAvatarEl) userAvatarEl.textContent = displayName.charAt(0).toUpperCase();
+    if (greetingEl) greetingEl.textContent = `Let's make today count, ${displayName}.`;
+    document.querySelectorAll(".user-greeting").forEach((el) => {
+      el.textContent = `Let's make today count, ${displayName}.`;
+    });
+
+    // Sync My Profile inputs
+    const savedProfile = JSON.parse(localStorage.getItem("fitrium_profile") || "{}");
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val ?? "";
+    };
+    setVal("profileName", savedProfile.name || displayName);
+    setVal("profileEmail", savedProfile.email || email);
+    setVal("profileAge", savedProfile.age);
+    setVal("profileHeight", savedProfile.height);
+    setVal("profileWeight", savedProfile.weight);
+    if (document.getElementById("profileGoal")) {
+      document.getElementById("profileGoal").value = savedProfile.goal || "Build strength";
+    }
+
+    // Sync Account Settings display
+    const settingsUserEl = document.getElementById("settingsUsername");
+    const settingsEmailEl = document.getElementById("settingsEmail");
+    if (settingsUserEl) settingsUserEl.textContent = savedProfile.name || displayName;
+    if (settingsEmailEl) settingsEmailEl.textContent = savedProfile.email || email || "Not signed in";
+  }
+
+  async function loadProfileFromDB() {
+    const authToken = localStorage.getItem("fitrium_token");
+    if (!authToken) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/profile`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const profile = {
+        name: data.username || "",
+        email: data.email || "",
+        age: data.age ?? "",
+        height: data.height_cm ?? "",
+        weight: data.weight_kg ?? "",
+        goal: data.fitness_goal || "Build strength",
+      };
+
+      localStorage.setItem("fitrium_profile", JSON.stringify(profile));
+      if (profile.name) localStorage.setItem("fitrium_user", profile.name);
+      if (profile.email) localStorage.setItem("fitrium_email", profile.email);
+      applyUserUI(profile.name, profile.email);
+
+      if (profile.age !== "" && document.getElementById("calc-age")) {
+        document.getElementById("calc-age").value = profile.age;
+      }
+      if (profile.height !== "" && document.getElementById("calc-height")) {
+        document.getElementById("calc-height").value = profile.height;
+      }
+      if (profile.weight !== "" && document.getElementById("calc-weight")) {
+        document.getElementById("calc-weight").value = profile.weight;
+      }
+      if (typeof window.calculateAll === "function") {
+        window.calculateAll();
+      }
+    } catch {
+      // Keep cached values if backend is temporarily unreachable
+    }
+  }
+
+  // 0. Verify Auth & Display Logged-in User
   if (typeof checkAuth === "function") {
     await checkAuth();
   }
 
-  const savedName = localStorage.getItem("fitrium_user") || "User";
-  const displayName = savedName.charAt(0).toUpperCase() + savedName.slice(1);
+  const token = localStorage.getItem("token");
+  if (token) {
+    try {
+      const res = await fetch(`${API_BASE}/protected-data`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const name = data.username || data.email || "User";
+        localStorage.setItem("fitrium_user", name);
+        if (data.email) localStorage.setItem("fitrium_email", data.email);
+        applyUserUI(name, data.email);
+      } else {
+        ["fitrium_token", "fitrium_user", "fitrium_email", "fitrium_profile"].forEach((k) =>
+          localStorage.removeItem(k)
+        );
+        applyUserUI("User", "");
+      }
+    } catch {
+      applyUserUI(localStorage.getItem("fitrium_user") || "User");
+    }
+  } else {
+    applyUserUI(localStorage.getItem("fitrium_user") || "User");
+  }
 
-  const userNameEl = document.getElementById("userName");
-  const userAvatarEl = document.getElementById("userAvatar");
-  const greetingEl = document.getElementById("dashboardGreeting");
-
-  if (userNameEl) userNameEl.textContent = displayName;
-  if (userAvatarEl) userAvatarEl.textContent = displayName.charAt(0).toUpperCase();
-  if (greetingEl) greetingEl.textContent = `Let's make today count, ${displayName}.`;
-
-  
-
-  // 1. Multi-view Navigation
+  // 1. Multi-view Navigation & Dashboard Calculators
   const navTriggers = document.querySelectorAll("[data-target]");
   const sections = document.querySelectorAll(".page-section");
   const navItems = document.querySelectorAll(".nav-item");
+  const exerciseSelect = document.getElementById("exerciseSelect");
 
   let latestMetrics = {};
 
@@ -31,19 +135,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       const panel = document.getElementById("panel-" + m);
       const active = m === mode;
 
-      if (btn) {
-        btn.style.background = active ? "#a3e635" : "rgba(163, 230, 53, 0.12)";
-        btn.style.color = active ? "#0f172a" : "#a3e635";
-      }
-      if (panel) {
-        panel.style.display = active ? "block" : "none";
-      }
+      if (btn) btn.classList.toggle("active", active);
+      if (panel) panel.style.display = active ? "block" : "none";
     });
 
-    document.getElementById("wrap-age").style.display = mode === "tdee" ? "block" : "none";
-    document.getElementById("wrap-gender").style.display = mode === "tdee" ? "block" : "none";
-    document.getElementById("wrap-activity").style.display = mode === "tdee" ? "block" : "none";
-    document.getElementById("wrap-session").style.display = mode === "water" ? "block" : "none";
+    const showTdee = mode === "tdee" ? "block" : "none";
+    const showWater = mode === "water" ? "block" : "none";
+
+    if (document.getElementById("wrap-age")) document.getElementById("wrap-age").style.display = showTdee;
+    if (document.getElementById("wrap-gender")) document.getElementById("wrap-gender").style.display = showTdee;
+    if (document.getElementById("wrap-activity")) document.getElementById("wrap-activity").style.display = showTdee;
+    if (document.getElementById("wrap-session")) document.getElementById("wrap-session").style.display = showWater;
   };
 
   window.calculateAll = function () {
@@ -94,25 +196,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.saveProfileMetrics = async function () {
     const status = document.getElementById("save-status");
-    status.textContent = "Saving to profile...";
+    if (status) status.textContent = "Saving to profile...";
     try {
       const res = await fetch("/api/save-metrics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(latestMetrics),
       });
-      status.textContent = res.ok ? "✓ Saved to MySQL profile!" : "⚠ Backend route not connected yet";
-    } catch (e) {
-      status.textContent = "✓ Calculated locally (connect /api/save-metrics to store in MySQL)";
+      if (status) {
+        status.textContent = res.ok ? "✓ Saved to MySQL profile!" : "⚠ Backend route not connected yet";
+      }
+    } catch {
+      if (status) {
+        status.textContent = "✓ Calculated locally (connect /api/save-metrics to store in MySQL)";
+      }
     }
   };
 
-  // Run initial metrics calculation directly
+  window.switchCalc("bmi");
   window.calculateAll();
+  await loadProfileFromDB();
 
   navTriggers.forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-target");
+      const presetExercise = btn.getAttribute("data-exercise");
+
       sections.forEach((sec) => sec.classList.remove("active"));
       navItems.forEach((item) => item.classList.remove("active"));
 
@@ -122,31 +231,47 @@ document.addEventListener("DOMContentLoaded", async () => {
       const matchingNav = document.querySelector(`.nav-item[data-target="${targetId}"]`);
       if (matchingNav) matchingNav.classList.add("active");
 
+      if (presetExercise && exerciseSelect) {
+        exerciseSelect.value = presetExercise;
+      }
+
+      if (targetId === "profile" || targetId === "settings") {
+        loadProfileFromDB();
+      }
+
       document.getElementById("sidebar")?.classList.remove("open");
     });
   });
 
-  // Mobile sidebar toggle
   document.getElementById("menuToggle")?.addEventListener("click", () => {
     document.getElementById("sidebar")?.classList.toggle("open");
   });
 
-  // 2. Exercise Library Filter
+  // 2. Exercise Library Filter + Search
   const filterBtns = document.querySelectorAll(".filter-btn");
   const exerciseCards = document.querySelectorAll(".exercise-card");
+  const exerciseSearch = document.getElementById("exerciseSearch");
+  let activeCategory = "all";
+
+  function applyExerciseFilters() {
+    const query = (exerciseSearch?.value || "").trim().toLowerCase();
+    exerciseCards.forEach((card) => {
+      const matchCategory = activeCategory === "all" || card.getAttribute("data-category") === activeCategory;
+      const matchQuery = !query || card.textContent.toLowerCase().includes(query);
+      card.style.display = matchCategory && matchQuery ? "flex" : "none";
+    });
+  }
 
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       filterBtns.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-
-      const category = btn.getAttribute("data-filter");
-      exerciseCards.forEach((card) => {
-        const match = category === "all" || card.getAttribute("data-category") === category;
-        card.style.display = match ? "block" : "none";
-      });
+      activeCategory = btn.getAttribute("data-filter");
+      applyExerciseFilters();
     });
   });
+
+  exerciseSearch?.addEventListener("input", applyExerciseFilters);
 
   // 3. AI Live Workout Camera & Timer
   const video = document.getElementById("webcam");
@@ -181,7 +306,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           document.getElementById("cameraTimer").textContent = `FITRIUM · LIVE PREVIEW ${formatted}`;
         }, 1000);
       }
-    } catch (err) {
+    } catch {
       feedbackText.textContent = "Camera access denied or unavailable in this browser.";
     }
   });
@@ -226,16 +351,128 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("finishWorkoutBtn")?.addEventListener("click", () => {
-    alert(`Workout saved! ${reps} reps of ${document.getElementById("exerciseSelect").value} completed.`);
+    alert(`Workout saved! ${reps} reps of ${exerciseSelect.value} completed.`);
   });
 
-  // 5. Dark/Light Theme Toggle & Profile Form Handler
+  // 5. Auth Forms (Login / Signup)
+  document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = form.querySelector('input[type="email"]').value.trim();
+    const password = form.querySelector('input[type="password"]').value;
+
+    const res = await fetch(`${API_BASE}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.detail || "Invalid email or password");
+      return;
+    }
+
+    const userEmail = data.email || email;
+    localStorage.setItem("fitrium_token", data.access_token);
+    localStorage.setItem("fitrium_user", data.username);
+    localStorage.setItem("fitrium_email", userEmail);
+    applyUserUI(data.username, userEmail);
+    await loadProfileFromDB();
+    document.querySelector('.nav-item[data-target="dashboard"]')?.click();
+  });
+
+  document.getElementById("signupForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const username = form.querySelector('input[type="text"]').value.trim();
+    const email = form.querySelector('input[type="email"]').value.trim();
+    const password = form.querySelector('input[type="password"]').value;
+
+    const res = await fetch(`${API_BASE}/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.detail || "Could not create account");
+      return;
+    }
+    alert("Account created! You can log in now.");
+    form.reset();
+  });
+
+  // 6. Dark/Light Theme Toggle, Profile Save & Logout
   document.getElementById("themeToggle")?.addEventListener("change", (e) => {
     document.body.classList.toggle("light-theme", !e.target.checked);
   });
 
-  document.getElementById("profileForm")?.addEventListener("submit", (e) => {
+  document.getElementById("profileForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    alert("Profile details updated!");
+
+    const authToken = localStorage.getItem("fitrium_token");
+    if (!authToken) {
+      alert("Session expired. Please log in again.");
+      window.location.replace("login.html");
+      return;
+    }
+
+    const ageVal = document.getElementById("profileAge")?.value;
+    const heightVal = document.getElementById("profileHeight")?.value;
+    const weightVal = document.getElementById("profileWeight")?.value;
+
+    const payload = {
+      username: document.getElementById("profileName")?.value.trim() || "User",
+      email: document.getElementById("profileEmail")?.value.trim() || "",
+      age: ageVal !== "" ? parseInt(ageVal, 10) : null,
+      height_cm: heightVal !== "" ? parseFloat(heightVal) : null,
+      weight_kg: weightVal !== "" ? parseFloat(weightVal) : null,
+      fitness_goal: document.getElementById("profileGoal")?.value || "Build strength",
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/profile`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (res.status === 401) {
+        localStorage.removeItem("fitrium_token");
+        alert("Session expired or invalid. Please log in again.");
+        window.location.replace("login.html");
+        return;
+      }
+      if (!res.ok) {
+        alert(data.detail || "Could not update profile");
+        return;
+      }
+
+      await loadProfileFromDB();
+      alert("Profile saved to database!");
+    } catch {
+      alert("Could not reach backend to save profile.");
+    }
+  });
+
+  document.getElementById("logoutBtn")?.addEventListener("click", () => {
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+    }
+    clearInterval(timerInterval);
+    timerInterval = null;
+    if (video) video.style.display = "none";
+    if (placeholder) placeholder.style.display = "block";
+
+    ["token", "fitrium_user", "fitrium_email", "fitrium_profile"].forEach((key) => {
+      localStorage.removeItem(key);
+    });
+
+    window.location.replace("login.html");
   });
 });
