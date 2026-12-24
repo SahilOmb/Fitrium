@@ -48,6 +48,10 @@ class WorkoutDetail(BaseModel):
     duration: int
     form_feedback: str = ""
 
+class UserProgress(BaseModel):
+    weight: float
+    notes: str = None
+
 
 # --- Authentication Helpers ---
 def hash_password(password: str) -> str:
@@ -651,3 +655,175 @@ def get_workout_history(
     finally:
         cursor.close()
         db.close()
+
+@app.post("/progress")
+def add_progress(
+    progress: UserProgress,
+    authorization: str = Header(...)
+):
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor()
+
+    query = """
+        INSERT INTO user_progress (user_id, weight, notes)
+        VALUES (%s, %s, %s)
+    """
+
+    values = (
+        user_id,
+        progress.weight,
+        progress.notes
+    )
+
+    cursor.execute(query, values)
+    db.commit()
+
+    progress_id = cursor.lastrowid
+
+    cursor.close()
+    db.close()
+
+    return {
+        "status": "success",
+        "message": "Progress recorded successfully",
+        "progress_id": progress_id,
+        "user_id": user_id,
+        "weight": progress.weight
+    }
+
+@app.get("/progress")
+def get_progress(authorization: str = Header(...)):
+
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    query = """
+        SELECT progress_id, weight, recorded_date, notes, created_at
+        FROM user_progress
+        WHERE user_id = %s
+        ORDER BY recorded_date DESC
+    """
+
+    cursor.execute(query, (user_id,))
+    records = cursor.fetchall()
+
+    cursor.close()
+    db.close()
+
+    return {
+        "status": "success",
+        "total_records": len(records),
+        "progress_history": records
+    }
+
+@app.get("/progress/compare")
+def compare_progress(authorization: str = Header(...)):
+
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    query = """
+        SELECT weight, recorded_date
+        FROM user_progress
+        WHERE user_id = %s
+        ORDER BY recorded_date DESC, progress_id DESC
+        LIMIT 2
+    """
+
+    cursor.execute(query, (user_id,))
+    records = cursor.fetchall()
+
+    cursor.close()
+    db.close()
+
+    if len(records) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="At least two progress records are required for comparison"
+        )
+
+    current = records[0]
+    previous = records[1]
+
+    difference = float(current["weight"]) - float(previous["weight"])
+
+    return {
+        "status": "success",
+        "previous_weight": float(previous["weight"]),
+        "current_weight": float(current["weight"]),
+        "weight_difference": round(difference, 2),
+        "message": (
+            "Weight decreased" if difference < 0
+            else "Weight increased" if difference > 0
+            else "Weight remained the same"
+        )
+    }
