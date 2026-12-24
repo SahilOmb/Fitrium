@@ -542,3 +542,112 @@ def save_workout_details(
     finally:
         cursor.close()
         db.close()
+
+@app.get("/workout/history")
+def get_workout_history(
+    authorization: str = Header(...)
+):
+    # Validate authorization header
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header"
+        )
+
+    token = authorization.split(" ", 1)[1]
+
+    # Decode JWT token
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        query = """
+        SELECT
+            ws.session_id,
+            ws.start_time,
+            ws.end_time,
+            ws.duration_seconds,
+            e.exercise_name,
+            wd.repetitions,
+            wd.sets,
+            wd.duration,
+            wd.form_feedback
+
+        FROM workout_sessions ws
+
+        LEFT JOIN workout_details wd
+            ON ws.session_id = wd.session_id
+
+        LEFT JOIN exercises e
+            ON wd.exercise_id = e.exercise_id
+
+        WHERE ws.user_id = %s
+
+        ORDER BY ws.start_time DESC
+        """
+
+        cursor.execute(query, (user_id,))
+        records = cursor.fetchall()
+
+        # Group exercises by session ID
+        history = {}
+
+        for row in records:
+
+            session_id = row["session_id"]
+
+            if session_id not in history:
+                history[session_id] = {
+                    "session_id": session_id,
+                    "start_time": row["start_time"],
+                    "end_time": row["end_time"],
+                    "duration_seconds": row["duration_seconds"],
+                    "exercises": []
+                }
+
+            # Add exercise only if one exists
+            if row["exercise_name"] is not None:
+                history[session_id]["exercises"].append({
+                    "exercise_name": row["exercise_name"],
+                    "repetitions": row["repetitions"],
+                    "sets": row["sets"],
+                    "duration": row["duration"],
+                    "form_feedback": row["form_feedback"]
+                })
+
+        return {
+            "status": "success",
+            "total_sessions": len(history),
+            "workout_history": list(history.values())
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+    finally:
+        cursor.close()
+        db.close()
