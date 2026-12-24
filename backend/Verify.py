@@ -3,10 +3,11 @@ from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from passlib.context import CryptContext
-import mysql.connector
 import jwt
 import os
 from dotenv import load_dotenv
+
+from database import get_db
 
 load_dotenv()
 
@@ -14,24 +15,19 @@ load_dotenv()
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 
-DB_CONFIG = {
-    "host": os.getenv("DB_HOST"),
-    "user": os.getenv("DB_USER"),
-    "password": os.getenv("DB_PASSWORD"),
-    "database": os.getenv("DB_NAME")
-}
-
 app = FastAPI()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
 
 # --- CORS Setup ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Replace "*" with your frontend URL in production
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 # --- Schemas ---
 class UserRegister(BaseModel):
@@ -39,71 +35,510 @@ class UserRegister(BaseModel):
     email: str
     password: str
 
+
 class UserLogin(BaseModel):
     email: str
     password: str
 
-# --- Database & Auth Helpers ---
-def get_db():
-    return mysql.connector.connect(**DB_CONFIG)
+class WorkoutDetail(BaseModel):
+    session_id: int
+    exercise_id: int
+    repetitions: int
+    sets: int
+    duration: int
+    form_feedback: str = ""
 
+
+# --- Authentication Helpers ---
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
+
 
 def create_access_token(data: dict, expires_minutes: int = 60) -> str:
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
     to_encode.update({"exp": expire})
+
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+
 def get_current_user(authorization: str = Header(None)):
+
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid token")
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid token"
+        )
+
     token = authorization.split(" ")[1]
+
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token expired")
+
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+
 # --- API Routes ---
+
 @app.post("/register")
 def register(user: UserRegister):
+
     db = get_db()
     cursor = db.cursor()
+
     try:
         hashed = hash_password(user.password)
+
         cursor.execute(
             "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)",
             (user.username, user.email, hashed)
         )
+
         db.commit()
+
         return {"message": "User registered successfully"}
+
     except Exception:
-        raise HTTPException(status_code=400, detail="Email or username already exists")
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Email or username already exists"
+        )
+
     finally:
         cursor.close()
         db.close()
 
+
 @app.post("/login")
 def login(user: UserLogin):
+
     db = get_db()
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM users WHERE email = %s", (user.email,))
-    db_user = cursor.fetchone()
-    cursor.close()
-    db.close()
 
-    if not db_user or not verify_password(user.password, db_user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    try:
+        cursor.execute(
+            "SELECT * FROM users WHERE email = %s",
+            (user.email,)
+        )
 
-    token = create_access_token({"sub": db_user["email"], "user_id": db_user["id"]})
-    return {"access_token": token, "token_type": "bearer"}
+        db_user = cursor.fetchone()
+
+    finally:
+        cursor.close()
+        db.close()
+
+    if not db_user or not verify_password(
+        user.password,
+        db_user["password_hash"]
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    token = create_access_token({
+        "sub": db_user["email"],
+        "user_id": db_user["id"]
+    })
+
+    return {
+        "access_token": token,
+        "token_type": "bearer"
+    }
+
 
 @app.get("/protected-data")
-def protected_route(current_user: dict = Depends(get_current_user)):
-    return {"message": f"Welcome {current_user['sub']}!", "user_id": current_user["user_id"]}
+def protected_route(
+    current_user: dict = Depends(get_current_user)
+):
+
+    return {
+        "message": f"Welcome {current_user['sub']}!",
+        "user_id": current_user["user_id"]
+    }
+
+@app.get("/exercises")
+def get_exercises():
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        cursor.execute("SELECT * FROM exercises")
+        exercises = cursor.fetchall()
+
+        return {
+            "status": "success",
+            "total_exercises": len(exercises),
+            "exercises": exercises
+        }
+
+    except Exception as e:
+        return {"error": str(e)}
+
+    finally:
+        cursor.close()
+        db.close()
+
+@app.get("/exercises/{exercise_id}")
+def get_exercise_by_id(exercise_id: int):
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        query = "SELECT * FROM exercises WHERE exercise_id = %s"
+        cursor.execute(query, (exercise_id,))
+
+        exercise = cursor.fetchone()
+
+        if exercise is None:
+            return {
+                "status": "error",
+                "message": "Exercise not found"
+            }
+
+        return {
+            "status": "success",
+            "exercise": exercise
+        }
+
+    except Exception as e:
+        return {"error": str(e)}
+
+    finally:
+        cursor.close()
+        db.close()
+
+@app.get("/exercises/search/{exercise_name}")
+def search_exercise(exercise_name: str):
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        query = """
+        SELECT * FROM exercises
+        WHERE exercise_name LIKE %s
+        """
+
+        cursor.execute(query, (f"%{exercise_name}%",))
+
+        exercises = cursor.fetchall()
+
+        if not exercises:
+            return {
+                "status": "error",
+                "message": "No exercises found"
+            }
+
+        return {
+            "status": "success",
+            "total_results": len(exercises),
+            "exercises": exercises
+        }
+
+    except Exception as e:
+        return {"error": str(e)}
+
+    finally:
+        cursor.close()
+        db.close()
+
+@app.post("/workout/start")
+def start_workout(authorization: str = Header(...)):
+
+    # Check Bearer token
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header"
+        )
+
+    token = authorization.split(" ")[1]
+
+    # Decode JWT token
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token payload"
+            )
+
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=401,
+            detail="Token has expired"
+        )
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
+
+    # Connect to database
+    db = get_db()
+    cursor = db.cursor()
+
+    try:
+        query = """
+        INSERT INTO workout_sessions (user_id)
+        VALUES (%s)
+        """
+
+        cursor.execute(query, (user_id,))
+        db.commit()
+
+        session_id = cursor.lastrowid
+
+        return {
+            "status": "success",
+            "message": "Workout session started successfully",
+            "session_id": session_id,
+            "user_id": user_id
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+    finally:
+        cursor.close()
+        db.close()
+
+@app.post("/workout/end/{session_id}")
+def end_workout(session_id: int, authorization: str = Header(...)):
+
+    # Validate Bearer token
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+
+    token = authorization.split(" ")[1]
+
+    # Decode JWT
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid token")
+
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        # Find the active session belonging to this user
+        cursor.execute(
+            """
+            SELECT * FROM workout_sessions
+            WHERE session_id = %s AND user_id = %s
+            """,
+            (session_id, user_id)
+        )
+
+        session = cursor.fetchone()
+
+        if session is None:
+            raise HTTPException(status_code=404, detail="Workout session not found")
+
+        if session["end_time"] is not None:
+            raise HTTPException(status_code=400, detail="Workout already completed")
+
+        end_time = datetime.now()
+        start_time = session["start_time"]
+
+        duration = int((end_time - start_time).total_seconds())
+
+        # Update workout session
+        cursor.execute(
+            """
+            UPDATE workout_sessions
+            SET end_time = %s, duration_seconds = %s
+            WHERE session_id = %s
+            """,
+            (end_time, duration, session_id)
+        )
+
+        db.commit()
+
+        return {
+            "status": "success",
+            "message": "Workout completed successfully",
+            "session_id": session_id,
+            "duration_seconds": duration
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+    finally:
+        cursor.close()
+        db.close()
+
+@app.post("/workout/details")
+def save_workout_details(
+    data: WorkoutDetail,
+    authorization: str = Header(...)
+):
+    # Validate authorization header
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authorization header"
+        )
+
+    token = authorization.split(" ", 1)[1]
+
+    # Decode JWT token
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    db = get_db()
+    cursor = db.cursor()
+
+    try:
+        # Check whether workout session belongs to logged-in user
+        cursor.execute(
+            """
+            SELECT session_id, end_time
+            FROM workout_sessions
+            WHERE session_id = %s AND user_id = %s
+            """,
+            (data.session_id, user_id)
+        )
+
+        session = cursor.fetchone()
+
+        if session is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Workout session not found"
+            )
+
+        if session[1] is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="Workout session already completed"
+            )
+
+        # Check whether exercise exists
+        cursor.execute(
+            """
+            SELECT exercise_id
+            FROM exercises
+            WHERE exercise_id = %s
+            """,
+            (data.exercise_id,)
+        )
+
+        exercise = cursor.fetchone()
+
+        if exercise is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Exercise not found"
+            )
+
+        # Insert workout details
+        query = """
+        INSERT INTO workout_details
+        (
+            session_id,
+            exercise_id,
+            repetitions,
+            sets,
+            duration,
+            form_feedback
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """
+
+        cursor.execute(
+            query,
+            (
+                data.session_id,
+                data.exercise_id,
+                data.repetitions,
+                data.sets,
+                data.duration,
+                data.form_feedback
+            )
+        )
+
+        db.commit()
+
+        return {
+            "status": "success",
+            "message": "Workout details saved successfully",
+            "detail_id": cursor.lastrowid,
+            "session_id": data.session_id,
+            "exercise_id": data.exercise_id
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+    finally:
+        cursor.close()
+        db.close()
