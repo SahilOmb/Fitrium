@@ -52,6 +52,18 @@ class UserProgress(BaseModel):
     weight: float
     notes: str = None
 
+class UserProfileUpdate(BaseModel):
+    username: str
+    email: str
+    age: int | None = None
+    height_cm: float | None = None
+    weight_kg: float | None = None
+    fitness_goal: str | None = None
+
+
+# --- Database & Auth Helpers ---
+def get_db():
+    return mysql.connector.connect(**DB_CONFIG)
 
 # --- Authentication Helpers ---
 def hash_password(password: str) -> str:
@@ -827,3 +839,79 @@ def compare_progress(authorization: str = Header(...)):
             else "Weight remained the same"
         )
     }
+    token = create_access_token({
+        "sub": db_user["email"],
+        "user_id": db_user["id"],
+        "username": db_user["username"],
+    })
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "username": db_user["username"],
+        "email": db_user["email"],
+    }
+
+
+@app.get("/protected-data")
+def protected_route(current_user: dict = Depends(get_current_user)):
+    return {
+        "message": f"Welcome {current_user.get('username', current_user['sub'])}!",
+        "user_id": current_user["user_id"],
+        "username": current_user.get("username"),
+        "email": current_user["sub"],
+    }
+
+@app.get("/profile")
+def get_profile(current_user: dict = Depends(get_current_user)):
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            """
+            SELECT id, username, email, age, height_cm, weight_kg, fitness_goal
+            FROM users
+            WHERE id = %s
+            """,
+            (current_user["user_id"],),
+        )
+        row = cursor.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="User not found")
+        return row
+    finally:
+        cursor.close()
+        db.close()
+
+@app.put("/profile")
+def update_profile(profile: UserProfileUpdate, current_user: dict = Depends(get_current_user)):
+    db = get_db()
+    cursor = db.cursor()
+    try:
+        cursor.execute(
+            """
+            UPDATE users
+            SET username = %s,
+                email = %s,
+                age = %s,
+                height_cm = %s,
+                weight_kg = %s,
+                fitness_goal = %s
+            WHERE id = %s
+            """,
+            (
+                profile.username,
+                profile.email,
+                profile.age,
+                profile.height_cm,
+                profile.weight_kg,
+                profile.fitness_goal,
+                current_user["user_id"],
+            ),
+        )
+        db.commit()
+        return {"message": "Profile updated", "profile": profile.model_dump()}
+    except mysql.connector.IntegrityError:
+        raise HTTPException(status_code=400, detail="Username or email already in use")
+    finally:
+        cursor.close()
+        db.close()
