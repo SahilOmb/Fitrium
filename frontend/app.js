@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const API_BASE = "http://127.0.0.1:8000";
+  const API_BASE = "http://127.0.0.1:8001";
 
-    function getAuthToken() {
+  function getAuthToken() {
     return (
       localStorage.getItem("fitrium_token") ||
       localStorage.getItem("access_token") ||
@@ -274,15 +274,32 @@ document.addEventListener("DOMContentLoaded", async () => {
   exerciseSearch?.addEventListener("input", applyExerciseFilters);
 
   // 3. AI Live Workout Camera & Timer
+
   const video = document.getElementById("webcam");
   const placeholder = document.getElementById("cameraPlaceholder");
   const startCamBtn = document.getElementById("startCamBtn");
   const stopCamBtn = document.getElementById("stopCamBtn");
   const feedbackText = document.getElementById("formFeedbackText");
 
+  const repCountEl = document.getElementById("repCount");
+  const repPercentEl = document.getElementById("repPercent");
+
+  const poseCanvas = document.getElementById("poseCanvas");
+  const poseContext = poseCanvas.getContext("2d");
+
   let stream = null;
+  let websocket = null;
+
   let timerInterval = null;
+  let frameInterval = null;
   let secondsElapsed = 0;
+  let reps = 0;
+  let sendingFrame = false;
+
+  const targetReps = 15;
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
 
   function formatTime(sec) {
     const mins = String(Math.floor(sec / 60)).padStart(2, "0");
@@ -290,70 +307,262 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `${mins}:${secs}`;
   }
 
-  startCamBtn?.addEventListener("click", async () => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true });
-      video.srcObject = stream;
-      video.style.display = "block";
-      placeholder.style.display = "none";
-      feedbackText.textContent = "Camera active. Ready to stream frames to Flask + MediaPipe backend.";
-
-      if (!timerInterval) {
-        timerInterval = setInterval(() => {
-          secondsElapsed++;
-          const formatted = formatTime(secondsElapsed);
-          document.getElementById("sessionDuration").textContent = formatted;
-          document.getElementById("cameraTimer").textContent = `FITRIUM · LIVE PREVIEW ${formatted}`;
-        }, 1000);
-      }
-    } catch {
-      feedbackText.textContent = "Camera access denied or unavailable in this browser.";
-    }
-  });
-
-  stopCamBtn?.addEventListener("click", () => {
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      stream = null;
-    }
-    video.style.display = "none";
-    placeholder.style.display = "block";
-    clearInterval(timerInterval);
-    timerInterval = null;
-    feedbackText.textContent = "Camera stopped.";
-  });
-
-  // 4. Demo Rep Counter
-  let reps = 0;
-  const targetReps = 15;
-  const repCountEl = document.getElementById("repCount");
-  const repPercentEl = document.getElementById("repPercent");
-  const caloriesEl = document.getElementById("sessionCalories");
-
   function updateRepUI() {
     repCountEl.textContent = String(reps).padStart(2, "0");
-    const pct = Math.min(100, Math.round((reps / targetReps) * 100));
-    repPercentEl.textContent = `${pct}%`;
-    caloriesEl.textContent = `${Math.round(reps * 0.4)} kcal`;
+
+    const percentage = Math.min(
+      100,
+      Math.round((reps / targetReps) * 100)
+    );
+
+    repPercentEl.textContent = `${percentage}%`;
   }
 
-  document.getElementById("addRepBtn")?.addEventListener("click", () => {
-    reps++;
-    updateRepUI();
+  startCamBtn?.addEventListener("click", async () => {
+
+    try {
+      const exercise = exerciseSelect.value;
+
+      feedbackText.textContent = "Connecting to AI backend...";
+
+      // Connect WebSocket
+      websocket = new WebSocket(
+        `ws://127.0.0.1:8001/ws/workout/${encodeURIComponent(exercise)}`
+      );
+
+      websocket.binaryType = "blob";
+
+      websocket.onopen = async () => {
+
+        try {
+          feedbackText.textContent = "AI connected. Starting camera...";
+
+          // Access webcam
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+
+          video.srcObject = stream;
+          await video.play();
+
+          video.style.display = "block";
+          placeholder.style.display = "none";
+
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+
+          feedbackText.textContent = "AI workout started. Perform your exercise!";
+
+          // Start timer
+          timerInterval = setInterval(() => {
+
+            secondsElapsed++;
+
+            const formatted = formatTime(secondsElapsed);
+
+            document.getElementById("sessionDuration").textContent = formatted;
+
+            document.getElementById("cameraTimer").textContent =
+              `FITRIUM · LIVE ${formatted}`;
+
+          }, 1000);
+
+          // Stream webcam frames
+          frameInterval = setInterval(async () => {
+
+            if (
+              websocket.readyState !== WebSocket.OPEN ||
+              !video.videoWidth ||
+              sendingFrame
+            ) {
+              return;
+            }
+
+            sendingFrame = true;
+
+            try {
+              context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+              );
+
+              canvas.toBlob(async (blob) => {
+
+                try {
+                  if (
+                    blob &&
+                    websocket.readyState === WebSocket.OPEN
+                  ) {
+                    const frame = await blob.arrayBuffer();
+                    websocket.send(frame);
+                  }
+                } finally {
+                  sendingFrame = false;
+                }
+
+              }, "image/jpeg", 0.7);
+
+            } catch (error) {
+              sendingFrame = false;
+              console.error("Frame error:", error);
+            }
+
+          }, 150);
+
+        } catch (error) {
+          feedbackText.textContent = "Unable to access camera.";
+          console.error(error);
+          stopWorkoutCamera();
+        }
+      };
+
+      // Receive AI results
+      websocket.onmessage = (event) => {
+
+        // Handle incoming skeleton image
+        if (event.data instanceof Blob) {
+
+          const imageURL = URL.createObjectURL(event.data);
+          const image = new Image();
+
+          image.onload = () => {
+
+            poseCanvas.width = image.width;
+            poseCanvas.height = image.height;
+
+            poseContext.clearRect(
+              0,
+              0,
+              poseCanvas.width,
+              poseCanvas.height
+            );
+
+            poseContext.drawImage(
+              image,
+              0,
+              0,
+              poseCanvas.width,
+              poseCanvas.height
+            );
+
+            URL.revokeObjectURL(imageURL);
+          };
+
+          image.src = imageURL;
+          return;
+        }
+
+        // Handle exercise result JSON
+        const data = JSON.parse(event.data);
+
+        if (data.status === "connected") {
+          console.log("AI connected:", data.exercise);
+          return;
+        }
+
+        if (data.exercise === "Plank") {
+
+          feedbackText.textContent =
+            `Plank: ${data.stage} | Duration: ${data.duration}s | Angle: ${data.angle}`;
+
+          return;
+        }
+
+        reps = data.reps || 0;
+
+        updateRepUI();
+
+        feedbackText.textContent =
+          `Stage: ${data.stage} | ` +
+          `Left angle: ${data.left_angle ?? data.angle ?? "N/A"} | ` +
+          `Right angle: ${data.right_angle ?? data.angle ?? "N/A"}`;
+      };
+
+      websocket.onerror = () => {
+        feedbackText.textContent = "WebSocket connection error.";
+      };
+
+      websocket.onclose = () => {
+        console.log("AI workout disconnected");
+      };
+
+    } catch (error) {
+
+      feedbackText.textContent = "Unable to start AI workout.";
+      console.error(error);
+
+    }
+
   });
 
+  // Stop camera and WebSocket
+  function stopWorkoutCamera() {
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+
+    if (frameInterval) {
+      clearInterval(frameInterval);
+      frameInterval = null;
+    }
+
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    if (websocket) {
+      websocket.close();
+      websocket = null;
+    }
+
+    video.style.display = "none";
+    placeholder.style.display = "block";
+
+    poseContext.clearRect(
+      0,
+      0,
+      poseCanvas.width,
+      poseCanvas.height
+    );
+
+    feedbackText.textContent = "Workout stopped.";
+
+    sendingFrame = false;
+  }
+
+  stopCamBtn?.addEventListener("click", stopWorkoutCamera);
+
+
+  // 4. Workout Controls
+
   document.getElementById("resetSessionBtn")?.addEventListener("click", () => {
+
     reps = 0;
     secondsElapsed = 0;
+
     updateRepUI();
+
     document.getElementById("sessionDuration").textContent = "00:00";
-    document.getElementById("cameraTimer").textContent = "FITRIUM · LIVE PREVIEW 00:00";
+
+    document.getElementById("cameraTimer").textContent =
+      "FITRIUM · LIVE PREVIEW 00:00";
+
   });
 
   document.getElementById("finishWorkoutBtn")?.addEventListener("click", () => {
-    alert(`Workout saved! ${reps} reps of ${exerciseSelect.value} completed.`);
-  });
 
+    stopWorkoutCamera();
+
+    alert(`Workout finished! ${reps} reps of ${exerciseSelect.value} completed.`);
+
+  });
   // 5. Auth Forms (Login / Signup)
   document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
