@@ -17,6 +17,32 @@ Traditional health applications focus mainly on manually logging static metric e
 - **Daily Macro Targets & Dashboard:** Tracks daily nutrition goals alongside workout progress in a responsive web interface.
 - **Session & Camera Lifecycle Controls:** Cleanly shuts down active camera streams and clears session state on logout.
 
+<h2>Screenshots</h2>
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center">
+      <img src="frontend/assets/Screenshot%202026-12-26%20200524.png" alt="Fitrium Home" width="100%" /><br />
+      <strong>Home</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="frontend/assets/Screenshot%202026-12-26%20200629.png" alt="Fitrium Training Overview Dashboard" width="100%" /><br />
+      <strong>Training Overview Dashboard</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="frontend/assets/Screenshot%202026-12-26%20202056.png" alt="Fitrium AI Live Workout" width="100%" /><br />
+      <strong>AI Live Workout &amp; Form Feedback</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="frontend/assets/Screenshot%202026-12-26%20202621.png" alt="Fitrium Register Page" width="100%" /><br />
+      <strong>Account Registration</strong>
+    </td>
+  </tr>
+</table>
+
+
 ## Supported Exercises
 
 - Bicep Curls (`backend/exercises/curl.py`)
