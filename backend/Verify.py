@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import FastAPI, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from passlib.context import CryptContext
@@ -8,6 +8,13 @@ import os
 from dotenv import load_dotenv
 
 from database import get_db
+
+import cv2
+import numpy as np
+
+from pose_detector import PoseDetector
+from exercise_manager import ExerciseManager
+import mysql.connector
 
 load_dotenv()
 
@@ -61,9 +68,9 @@ class UserProfileUpdate(BaseModel):
     fitness_goal: str | None = None
 
 
-# --- Database & Auth Helpers ---
-def get_db():
-    return mysql.connector.connect(**DB_CONFIG)
+class UserSettings(BaseModel):
+    theme: str = "Light"
+    notifications: bool = True
 
 # --- Authentication Helpers ---
 def hash_password(password: str) -> str:
@@ -163,24 +170,19 @@ def login(user: UserLogin):
 
     token = create_access_token({
         "sub": db_user["email"],
-        "user_id": db_user["id"]
+        "user_id": db_user["id"],
+        "username": db_user["username"]
     })
 
     return {
         "access_token": token,
-        "token_type": "bearer"
+        "token_type": "bearer",
+        "username": db_user["username"],
+        "email": db_user["email"]
     }
 
 
-@app.get("/protected-data")
-def protected_route(
-    current_user: dict = Depends(get_current_user)
-):
 
-    return {
-        "message": f"Welcome {current_user['sub']}!",
-        "user_id": current_user["user_id"]
-    }
 
 @app.get("/exercises")
 def get_exercises():
@@ -839,17 +841,8 @@ def compare_progress(authorization: str = Header(...)):
             else "Weight remained the same"
         )
     }
-    token = create_access_token({
-        "sub": db_user["email"],
-        "user_id": db_user["id"],
-        "username": db_user["username"],
-    })
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "username": db_user["username"],
-        "email": db_user["email"],
-    }
+
+
 
 
 @app.get("/protected-data")
@@ -915,3 +908,259 @@ def update_profile(profile: UserProfileUpdate, current_user: dict = Depends(get_
     finally:
         cursor.close()
         db.close()
+
+
+@app.post("/settings")
+def create_settings(
+    settings: UserSettings,
+    authorization: str = Header(...)
+):
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token")
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor()
+
+    # Check whether settings already exist
+    cursor.execute(
+        "SELECT setting_id FROM user_settings WHERE user_id = %s",
+        (user_id,)
+    )
+
+    existing = cursor.fetchone()
+
+    if existing:
+        cursor.close()
+        db.close()
+        raise HTTPException(
+            status_code=400,
+            detail="Settings already exist for this user"
+        )
+
+    query = """
+        INSERT INTO user_settings (user_id, theme, notifications)
+        VALUES (%s, %s, %s)
+    """
+
+    values = (
+        user_id,
+        settings.theme,
+        settings.notifications
+    )
+
+    cursor.execute(query, values)
+    db.commit()
+
+    setting_id = cursor.lastrowid
+
+    cursor.close()
+    db.close()
+
+    return {
+        "status": "success",
+        "message": "Settings created successfully",
+        "setting_id": setting_id,
+        "user_id": user_id,
+        "theme": settings.theme,
+        "notifications": settings.notifications
+    }
+
+@app.get("/settings")
+def get_settings(authorization: str = Header(...)):
+
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+
+    query = """
+        SELECT setting_id, theme, notifications,
+               created_at, updated_at
+        FROM user_settings
+        WHERE user_id = %s
+    """
+
+    cursor.execute(query, (user_id,))
+    settings = cursor.fetchone()
+
+    cursor.close()
+    db.close()
+
+    if not settings:
+        raise HTTPException(
+            status_code=404,
+            detail="User settings not found"
+        )
+
+    return {
+        "status": "success",
+        "settings": settings
+    }
+
+@app.put("/settings")
+def update_settings(
+    settings: UserSettings,
+    authorization: str = Header(...)
+):
+    try:
+        token = authorization.split(" ")[1]
+
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        user_id = payload.get("user_id")
+
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired token"
+        )
+
+    db = get_db()
+    cursor = db.cursor()
+
+    cursor.execute(
+        "SELECT setting_id FROM user_settings WHERE user_id = %s",
+        (user_id,)
+    )
+
+    existing = cursor.fetchone()
+
+    if not existing:
+        cursor.close()
+        db.close()
+        raise HTTPException(
+            status_code=404,
+            detail="Settings not found"
+        )
+
+    query = """
+        UPDATE user_settings
+        SET theme = %s, notifications = %s
+        WHERE user_id = %s
+    """
+
+    values = (
+        settings.theme,
+        settings.notifications,
+        user_id
+    )
+
+    cursor.execute(query, values)
+    db.commit()
+
+    cursor.close()
+    db.close()
+
+    return {
+        "status": "success",
+        "message": "Settings updated successfully",
+        "theme": settings.theme,
+        "notifications": settings.notifications
+    }
+
+
+@app.websocket("/ws/workout/{exercise_name}")
+async def ai_workout(websocket: WebSocket, exercise_name: str):
+
+    await websocket.accept()
+
+    detector = None
+
+    try:
+        detector = PoseDetector()
+        exercise_manager = ExerciseManager(exercise_name)
+
+        await websocket.send_json({
+            "status": "connected",
+            "exercise": exercise_name
+        })
+
+        while True:
+
+            frame_bytes = await websocket.receive_bytes()
+
+            image_array = np.frombuffer(frame_bytes, dtype=np.uint8)
+            frame = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
+            if frame is None:
+                continue
+
+            # Detect pose and draw skeleton
+            annotated_frame = detector.find_pose(frame)
+
+            # Process exercise
+            landmarks = detector.get_landmarks()
+            results = exercise_manager.update(landmarks)
+
+            # Encode annotated frame as JPEG
+            success, buffer = cv2.imencode(".jpg", annotated_frame)
+
+            if success:
+                await websocket.send_bytes(buffer.tobytes())
+
+            # Send exercise results
+            await websocket.send_json(results)
+
+    except WebSocketDisconnect:
+        print(f"{exercise_name} workout disconnected")
+
+    except Exception as e:
+        print("AI Workout Error:", e)
+
+        try:
+            await websocket.close(code=1011)
+        except Exception:
+            pass
+
+    finally:
+        if detector:
+            detector.close()
+
