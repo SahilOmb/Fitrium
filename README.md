@@ -1,6 +1,21 @@
-# Fitrium
+<div align="center">
+  <h1>Fitrium</h1>
 
-A responsive fitness and nutrition tracker that pairs structured workout logging with pose-assisted exercise tracking and daily macro targets in a clean dashboard.
+  <p>
+    <strong>Responsive fitness &amp; nutrition tracker</strong><br />
+    Structured workout logging, pose-assisted exercise tracking, and daily macro targets in one clean dashboard.
+  </p>
+
+  <p>
+    <a href="https://github.com">
+      <img
+        src="https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2FSahilOmb%2FFitrium%2Fedit%2Fmain%2FREADME.md&label=Repo+Views&icon=graph-up-arrow&color=%23198754&message=&style=for-the-badge&tz=UTC"
+        alt="Repo Views"
+        height="26"
+      />
+    </a>
+  </p>
+</div>
 
 ## Problem Statement
 
@@ -17,30 +32,36 @@ Traditional health applications focus mainly on manually logging static metric e
 - **Daily Macro Targets & Dashboard:** Tracks daily nutrition goals alongside workout progress in a responsive web interface.
 - **Session & Camera Lifecycle Controls:** Cleanly shuts down active camera streams and clears session state on logout.
 
-<h2>Screenshots</h2>
+<h2>📸 Application Preview</h2>
 
 <table width="100%">
   <tr>
-    <td width="50%" align="center">
-      <img src="frontend/assets/Screenshot%202026-12-26%20200524.png" alt="Fitrium Home" width="100%" /><br />
-      <strong>Home</strong>
+    <td width="50%" align="center" valign="top">
+      <a href="frontend/assets/Screenshot%202026-12-26%20200524.png">
+        <img src="frontend/assets/Screenshot%202026-12-26%20200524.png" alt="Fitrium Home" width="100%" />
+      </a>
+      <br />
+      <sub><strong>Home</strong> — Landing view &amp; core features</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="frontend/assets/Screenshot%202026-12-26%20200629.png" alt="Fitrium Training Overview Dashboard" width="100%" /><br />
-      <strong>Training Overview Dashboard</strong>
+    <td width="50%" align="center" valign="top">
+      <a href="frontend/assets/Screenshot%202026-12-26%20200629.png">
+        <img src="frontend/assets/Screenshot%202026-12-26%20200629.png" alt="Fitrium Training Overview Dashboard" width="100%" />
+      </a>
+      <br />
+      <sub><strong>Training Overview Dashboard</strong> — Activity stats &amp; calculators</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <img src="frontend/assets/Screenshot%202026-12-26%20202056.png" alt="Fitrium AI Live Workout" width="100%" /><br />
-      <strong>AI Live Workout &amp; Form Feedback</strong>
-    </td>
-    <td width="50%" align="center">
-      <img src="frontend/assets/Screenshot%202026-12-26%20202621.png" alt="Fitrium Register Page" width="100%" /><br />
-      <strong>Account Registration</strong>
+    <td colspan="2" align="center" valign="top">
+      <a href="frontend/assets/Screenshot%202026-12-26%20202056.png">
+        <img src="frontend/assets/Screenshot%202026-12-26%20202056.png" alt="Fitrium AI Live Workout" width="85%" />
+      </a>
+      <br />
+      <sub><strong>AI Live Workout &amp; Form Feedback</strong> — Webcam view, rep counter &amp; posture cues</sub>
     </td>
   </tr>
 </table>
+
 
 
 ## Supported Exercises
@@ -93,6 +114,11 @@ Fitrium/
 ```
 
 ## Getting Started
+
+<div width="50%" align="center">
+      <img src="frontend/assets/Screenshot%202026-12-26%20202621.png" alt="Fitrium Register Page" width="100%" /><br />
+      <strong>Account Registration</strong>
+</div>
 
 ### Prerequisites
 
