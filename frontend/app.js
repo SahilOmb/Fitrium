@@ -542,26 +542,125 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 4. Workout Controls
 
-  document.getElementById("resetSessionBtn")?.addEventListener("click", () => {
+    const CALORIES_PER_REP = {
+    squats: 0.32,
+    biceps_curls: 0.15,
+    "biceps curls": 0.15,
+    shoulder_press: 0.25,
+    "shoulder press": 0.25,
+    lunges: 0.3,
+    lateral_raises: 0.15,
+    "lateral raises": 0.15,
+    high_knees: 0.2,
+    "high knees": 0.2,
+    plank: 0,
+  };
 
+  function updateCaloriesUI() {
+    const rawKey = (exerciseSelect?.value || "").trim().toLowerCase();
+    const calories =
+      rawKey === "plank"
+        ? +(secondsElapsed * 0.06).toFixed(1)
+        : +(reps * (CALORIES_PER_REP[rawKey] ?? 0.2)).toFixed(1);
+
+    document.querySelectorAll("#workoutCalories, #sessionCalories, .workout-summary *").forEach((el) => {
+      if (el.children.length === 0 && el.textContent.includes("kcal")) {
+        el.textContent = `${calories} kcal`;
+      }
+    });
+  }
+
+  function normalizeExerciseName(name) {
+    return (name || "").toLowerCase().replace(/[_-]+/g, " ").trim();
+  }
+
+  document.getElementById("resetSessionBtn")?.addEventListener("click", () => {
     reps = 0;
     secondsElapsed = 0;
-
     updateRepUI();
+    updateCaloriesUI();
 
     document.getElementById("sessionDuration").textContent = "00:00";
-
     document.getElementById("cameraTimer").textContent =
       "FITRIUM · LIVE PREVIEW 00:00";
-
   });
 
-  document.getElementById("finishWorkoutBtn")?.addEventListener("click", () => {
+  document.getElementById("finishWorkoutBtn")?.addEventListener("click", async () => {
+    const selectedExercise = exerciseSelect.value;
+    const savedReps = reps;
+    const savedDuration = secondsElapsed;
+    const savedFeedback = feedbackText.textContent || "";
 
     stopWorkoutCamera();
 
-    alert(`Workout finished! ${reps} reps of ${exerciseSelect.value} completed.`);
+    const authToken = getAuthToken();
+    if (!authToken) {
+      alert("Please log in first so your workout can be saved.");
+      return;
+    }
 
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${authToken}`,
+    };
+      try {
+      // 1. Resolve exercise_id from MySQL exercises table
+      const exRes = await fetch(`${API_BASE}/exercises`);
+      const exData = await exRes.json();
+      const targetName = normalizeExerciseName(selectedExercise);
+      const matched = (exData.exercises || []).find(
+        (ex) => normalizeExerciseName(ex.exercise_name) === targetName
+      );
+
+      if (!matched) {
+        alert(`Could not find "${selectedExercise}" in the exercises table.`);
+        return;
+      }
+
+      // 2. Create row in workout_sessions
+      const startRes = await fetch(`${API_BASE}/workout/start`, {
+        method: "POST",
+        headers,
+      });
+      const startData = await startRes.json();
+      if (!startRes.ok) {
+        alert(startData.detail || "Could not start workout session.");
+        return;
+      }
+      const sessionId = startData.session_id;
+
+      // 3. Insert row in workout_details (must run BEFORE /workout/end)
+      const detailRes = await fetch(`${API_BASE}/workout/details`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          session_id: sessionId,
+          exercise_id: matched.exercise_id,
+          repetitions: savedReps,
+          sets: 1,
+          duration: savedDuration,
+          form_feedback: savedFeedback,
+        }),
+      });
+      const detailData = await detailRes.json();
+      if (!detailRes.ok) {
+        alert(detailData.detail || "Could not save workout details.");
+        return;
+      }
+
+      // 4. Mark workout_sessions row completed
+      await fetch(`${API_BASE}/workout/end/${sessionId}`, {
+        method: "POST",
+        headers,
+      });
+
+      feedbackText.textContent = `Saved session #${sessionId} (${savedReps} reps).`;
+      alert(`Workout saved! ${savedReps} reps of ${matched.exercise_name} recorded.`);
+    } catch (err) {
+      console.error("Save workout error:", err);
+      alert("Could not reach backend to save workout.");
+    }
+    
   });
   // 5. Auth Forms (Login / Signup)
   document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
