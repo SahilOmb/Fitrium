@@ -90,10 +90,154 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+    async function loadDashboardActivityFromDB() {
+    const authToken = getAuthToken();
+    if (!authToken) return;
+
+    const kcalPerRep = {
+      squats: 0.32,
+      "biceps curls": 0.15,
+      "shoulder press": 0.25,
+      lunges: 0.3,
+      "lateral raises": 0.15,
+      "high knees": 0.2,
+      plank: 0,
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/workout/history`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const sessions = data.workout_history || [];
+
+      const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const repsByDay = [0, 0, 0, 0, 0, 0, 0];
+
+      const now = new Date();
+      const mondayOffset = (now.getDay() + 6) % 7;
+      const weekStart = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - mondayOffset
+      );
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 7);
+
+      let totalReps = 0;
+      let weekReps = 0;
+      let weekSessions = 0;
+      let monthSeconds = 0;
+      let monthCalories = 0;
+
+      sessions.forEach((session) => {
+        const dt = session.start_time ? new Date(session.start_time) : null;
+        const inThisWeek = dt && dt >= weekStart && dt < weekEnd;
+        const inThisMonth =
+          dt &&
+          dt.getFullYear() === now.getFullYear() &&
+          dt.getMonth() === now.getMonth();
+
+        if (inThisWeek) weekSessions++;
+        if (inThisMonth) {
+          monthSeconds += Number(session.duration_seconds) || 0;
+        }
+
+        let sessionReps = 0;
+        let sessionCalories = 0;
+
+        (session.exercises || []).forEach((ex) => {
+          const exReps = Number(ex.repetitions) || 0;
+          const exDur = Number(ex.duration) || 0;
+          const key = (ex.exercise_name || "")
+            .toLowerCase()
+            .replace(/[_-]+/g, " ")
+            .trim();
+
+          sessionReps += exReps;
+          sessionCalories +=
+            key === "plank" ? exDur * 0.06 : exReps * (kcalPerRep[key] ?? 0.2);
+        });
+
+        totalReps += sessionReps;
+        if (inThisWeek) {
+          weekReps += sessionReps;
+          repsByDay[(dt.getDay() + 6) % 7] += sessionReps;
+        }
+        if (inThisMonth) {
+          monthCalories += sessionCalories;
+        }
+      });
+
+      // Update the Mon..Sun bars inside the "Weekly workout activity" card
+      const heading = Array.from(document.querySelectorAll("h2, h3, h4")).find(
+        (el) => el.textContent.trim().toLowerCase() === "weekly workout activity"
+      );
+      const chartCard = heading?.closest("section, article, div");
+
+      if (chartCard) {
+        const maxReps = Math.max(...repsByDay, 1);
+
+        dayLabels.forEach((label, idx) => {
+          const val = repsByDay[idx];
+          const pct = val > 0 ? Math.max(10, Math.round((val / maxReps) * 100)) : 4;
+
+          const labelEl = Array.from(chartCard.querySelectorAll("*")).find(
+            (el) => el.children.length === 0 && el.textContent.trim() === label
+          );
+          const col = labelEl?.parentElement;
+          if (!col) return;
+
+          col.title = `${label}: ${val} reps`;
+
+          // Find the bar element inside the day column (skipping the label itself)
+          const barEl = Array.from(col.children).find(
+            (child) => child !== labelEl && child.tagName !== "SPAN"
+          );
+          if (barEl) {
+            barEl.style.height = `${pct}%`;
+            barEl.style.opacity = val > 0 ? "1" : "0.28";
+          }
+        });
+      }
+
+      // Update the 4 summary cards above the chart
+      const updateStatCard = (title, mainValue, subText) => {
+        const label = Array.from(document.querySelectorAll("*")).find(
+          (el) =>
+            el.children.length === 0 &&
+            el.textContent.trim().toLowerCase().startsWith(title.toLowerCase())
+        );
+        const h3 = label?.parentElement?.querySelector("h3");
+        if (h3) {
+          h3.innerHTML = `${mainValue} <span>${subText}</span>`;
+        }
+      };
+
+      const totalWorkouts = Number(data.total_sessions ?? sessions.length);
+      const monthHours = (monthSeconds / 3600).toFixed(1);
+
+      updateStatCard("Total workouts", totalWorkouts, `↗ ${weekSessions} this week`);
+      updateStatCard("Repetitions", totalReps, `↗ ${weekReps} this week`);
+      updateStatCard("Active time", `${monthHours} hrs`, "This month");
+      updateStatCard(
+        "Calories",
+        Math.round(monthCalories).toLocaleString(),
+        "Estimated · this month"
+      );
+    } catch (err) {
+      console.error("Could not load dashboard activity:", err);
+    }
+  }
+
+
   // 0. Verify Auth & Display Logged-in User
   if (typeof checkAuth === "function") {
     await checkAuth();
   }
+
 
   const token = localStorage.getItem("token");
   if (token) {
@@ -216,6 +360,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.switchCalc("bmi");
   window.calculateAll();
   await loadProfileFromDB();
+  await loadDashboardActivityFromDB();
+
 
   navTriggers.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -234,9 +380,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (presetExercise && exerciseSelect) {
         exerciseSelect.value = presetExercise;
       }
-
-      if (targetId === "profile" || targetId === "settings") {
+     
+            if (targetId === "profile" || targetId === "settings") {
         loadProfileFromDB();
+      }
+
+      if (targetId === "dashboard") {
+        loadDashboardActivityFromDB();
       }
 
       document.getElementById("sidebar")?.classList.remove("open");
@@ -393,13 +543,17 @@ document.addEventListener("DOMContentLoaded", async () => {
               canvas.toBlob(async (blob) => {
 
                 try {
+                     const ws = websocket;
                   if (
                     blob &&
-                    websocket.readyState === WebSocket.OPEN
+                    ws?.readyState === WebSocket.OPEN
                   ) {
                     const frame = await blob.arrayBuffer();
-                    websocket.send(frame);
+                    if (ws.readyState === WebSocket.OPEN) {
+                      ws.send(frame);
+                    }
                   }
+
                 } finally {
                   sendingFrame = false;
                 }
@@ -648,19 +802,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
+      
       // 4. Mark workout_sessions row completed
       await fetch(`${API_BASE}/workout/end/${sessionId}`, {
         method: "POST",
         headers,
       });
-
+        await loadDashboardActivityFromDB();
       feedbackText.textContent = `Saved session #${sessionId} (${savedReps} reps).`;
       alert(`Workout saved! ${savedReps} reps of ${matched.exercise_name} recorded.`);
     } catch (err) {
       console.error("Save workout error:", err);
       alert("Could not reach backend to save workout.");
     }
-    
+
   });
   // 5. Auth Forms (Login / Signup)
   document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
