@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const API_BASE = "http://127.0.0.1:8000";
 
   function getAuthToken() {
-  return localStorage.getItem("token") || "";
+    return localStorage.getItem("token") || "";
   }
 
   function applyUserUI(rawName, rawEmail) {
@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-    async function loadDashboardActivityFromDB() {
+  async function loadDashboardActivityFromDB() {
     const authToken = getAuthToken();
     if (!authToken) return;
 
@@ -358,7 +358,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadDashboardActivityFromDB();
 
 
-  navTriggers.forEach((btn) => {
+navTriggers.forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-target");
       const presetExercise = btn.getAttribute("data-exercise");
@@ -375,8 +375,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (presetExercise && exerciseSelect) {
         exerciseSelect.value = presetExercise;
       }
-     
-            if (targetId === "profile" || targetId === "settings") {
+
+      if (targetId === "profile" || targetId === "settings") {
         loadProfileFromDB();
       }
 
@@ -393,30 +393,201 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // 2. Exercise Library Filter + Search
-  const filterBtns = document.querySelectorAll(".filter-btn");
-  const exerciseCards = document.querySelectorAll(".exercise-card");
-  const exerciseSearch = document.getElementById("exerciseSearch");
-  let activeCategory = "all";
 
+  // ==========================================
+  // EXERCISE LIBRARY - LOAD FROM BACKEND
+  // ==========================================
+
+  const exerciseGrid = document.getElementById("exerciseGrid");
+  const exerciseSearch = document.getElementById("exerciseSearch");
+  const filterBtns = document.querySelectorAll(".filter-btn");
+
+  let activeCategory = "all";
+  let exerciseCards = [];
+
+  // Map backend exercise names to frontend categories and icons
+  const exerciseConfig = {
+    "Squats": {
+      category: "lower",
+      icon: "🏋️",
+      thumb: "thumb-green",
+      value: "squats"
+    },
+    "Biceps Curls": {
+      category: "upper",
+      icon: "💪",
+      thumb: "thumb-amber",
+      value: "biceps_curls"
+    },
+    "Shoulder Press": {
+      category: "upper",
+      icon: "🏋️",
+      thumb: "thumb-plum",
+      value: "shoulder_press"
+    },
+    "Lunges": {
+      category: "lower",
+      icon: "🦵",
+      thumb: "thumb-olive",
+      value: "lunges"
+    },
+    "Plank": {
+      category: "core",
+      icon: "⚡",
+      thumb: "thumb-forest",
+      value: "plank"
+    },
+    "Lateral Raises": {
+      category: "upper",
+      icon: "💪",
+      thumb: "thumb-blue",
+      value: "lateral_raises"
+    },
+    "High Knees": {
+      category: "lower",
+      icon: "🏃",
+      thumb: "thumb-green",
+      value: "high_knees"
+    }
+  };
+
+  // Generate exercise cards
+  async function loadExercises() {
+    try {
+      const response = await fetch(`${API_BASE}/exercises`);
+
+      if (!response.ok) {
+        throw new Error("Failed to load exercises");
+      }
+
+      const data = await response.json();
+
+      if (data.status !== "success") {
+        throw new Error("Exercise data unavailable");
+      }
+
+      exerciseGrid.innerHTML = "";
+
+      data.exercises.forEach((exercise) => {
+        const config = exerciseConfig[exercise.exercise_name];
+
+        if (!config) return;
+
+        const card = document.createElement("article");
+
+        card.className = "exercise-card";
+        card.setAttribute("data-category", config.category);
+
+        card.innerHTML = `
+        <div class="exercise-thumb ${config.thumb}">
+          ${config.icon}
+        </div>
+
+        <div class="exercise-body">
+
+<span class="exercise-cat">
+  ${config.category === "core" ? "CORE" : config.category.toUpperCase() + " BODY"}
+</span>
+
+          <div class="exercise-meta">
+            <span>${exercise.difficulty_level}</span>
+            <span>${exercise.target_muscle}</span>
+          </div>
+
+          <h3>${exercise.exercise_name}</h3>
+
+          <p>${exercise.description}</p>
+
+          <button
+            type="button"
+            class="exercise-btn"
+            data-target="workout"
+            data-exercise="${config.value}">
+            View exercise →
+          </button>
+
+        </div>
+      `;
+
+        exerciseGrid.appendChild(card);
+      });
+
+      exerciseCards = document.querySelectorAll(".exercise-card");
+
+      applyExerciseFilters();
+
+      console.log("Exercises loaded successfully:", data.total_exercises);
+
+    } catch (error) {
+      console.error("Exercise loading error:", error);
+
+      exerciseGrid.innerHTML =
+        "<p>Unable to load exercises. Please try again later.</p>";
+    }
+  }
+
+  // Search and category filtering
   function applyExerciseFilters() {
     const query = (exerciseSearch?.value || "").trim().toLowerCase();
+
     exerciseCards.forEach((card) => {
-      const matchCategory = activeCategory === "all" || card.getAttribute("data-category") === activeCategory;
-      const matchQuery = !query || card.textContent.toLowerCase().includes(query);
-      card.style.display = matchCategory && matchQuery ? "flex" : "none";
+
+      const matchCategory =
+        activeCategory === "all" ||
+        card.getAttribute("data-category") === activeCategory;
+
+      const matchQuery =
+        !query || card.textContent.toLowerCase().includes(query);
+
+      card.style.display =
+        matchCategory && matchQuery ? "flex" : "none";
     });
   }
 
+  // Category filter buttons
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
+
       filterBtns.forEach((b) => b.classList.remove("active"));
+
       btn.classList.add("active");
+
       activeCategory = btn.getAttribute("data-filter");
+
       applyExerciseFilters();
     });
   });
 
+  // Exercise search
   exerciseSearch?.addEventListener("input", applyExerciseFilters);
+
+  // Load exercises when the page starts
+  loadExercises();
+
+  // Handle dynamically generated View Exercise buttons
+  exerciseGrid.addEventListener("click", (event) => {
+
+    const btn = event.target.closest(".exercise-btn");
+
+    if (!btn) return;
+
+    const presetExercise = btn.getAttribute("data-exercise");
+
+    // Open AI Live Workout using existing navigation
+    const workoutNav = document.querySelector(
+      '.nav-item[data-target="workout"]'
+    );
+
+    workoutNav?.click();
+
+    // Select the corresponding exercise
+    const exerciseSelect = document.getElementById("exerciseSelect");
+
+    if (presetExercise && exerciseSelect) {
+      exerciseSelect.value = presetExercise;
+    }
+
+  });
 
   // 3. AI Live Workout Camera & Timer
 
@@ -472,11 +643,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       // Connect WebSocket
       websocket = new WebSocket(
-        `ws://127.0.0.1:8001/ws/workout/${encodeURIComponent(exercise)}`
+        `ws://127.0.0.1:8000/ws/workout/${encodeURIComponent(exercise)}`
       );
 
       websocket.binaryType = "blob";
-
+      navTriggers
       websocket.onopen = async () => {
 
         try {
@@ -538,7 +709,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               canvas.toBlob(async (blob) => {
 
                 try {
-                     const ws = websocket;
+                  const ws = websocket;
                   if (
                     blob &&
                     ws?.readyState === WebSocket.OPEN
@@ -691,7 +862,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // 4. Workout Controls
 
-    const CALORIES_PER_REP = {
+  const CALORIES_PER_REP = {
     squats: 0.32,
     biceps_curls: 0.15,
     "biceps curls": 0.15,
@@ -752,7 +923,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${authToken}`,
     };
-      try {
+    try {
       // 1. Resolve exercise_id from MySQL exercises table
       const exRes = await fetch(`${API_BASE}/exercises`);
       const exData = await exRes.json();
@@ -797,13 +968,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      
+
       // 4. Mark workout_sessions row completed
       await fetch(`${API_BASE}/workout/end/${sessionId}`, {
         method: "POST",
         headers,
       });
-        await loadDashboardActivityFromDB();
+      await loadDashboardActivityFromDB();
       feedbackText.textContent = `Saved session #${sessionId} (${savedReps} reps).`;
       alert(`Workout saved! ${savedReps} reps of ${matched.exercise_name} recorded.`);
     } catch (err) {
