@@ -512,9 +512,9 @@ h1 em, h2 em {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  height: 150px;
-  padding-top: 1rem;
-  gap: 0.5rem;
+  height: 165px;
+  padding: 1rem 0.25rem 0;
+  gap: 0.65rem;
 }
 
 .bar-col {
@@ -524,20 +524,37 @@ h1 em, h2 em {
   align-items: center;
   height: 100%;
   justify-content: flex-end;
-  gap: 0.4rem;
-  font-size: 0.8rem;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.bar-col:hover {
+  color: #a3e635;
 }
 
 .bar {
   width: 100%;
-  max-width: 28px;
-  background: var(--surface-alt);
-  border-radius: 6px;
+  max-width: 30px;
+  min-height: 6px;
+  background: linear-gradient(180deg, #a3e635 0%, #65a30d 100%);
+  border-radius: 8px 8px 4px 4px;
+  box-shadow: 0 0 14px rgba(163, 230, 53, 0.28);
+  transition: height 0.35s ease, opacity 0.25s ease, transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.bar-col:hover .bar {
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px rgba(163, 230, 53, 0.5);
 }
 
 .bar.active {
-  background: var(--accent);
+  background: linear-gradient(180deg, #bef264 0%, #84cc16 100%);
+  box-shadow: 0 0 18px rgba(163, 230, 53, 0.45);
 }
 
 .history-list {
