@@ -1,13 +1,8 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const API_BASE = "http://127.0.0.1:8001";
+  const API_BASE = "http://127.0.0.1:8000";
 
   function getAuthToken() {
-    return (
-      localStorage.getItem("fitrium_token") ||
-      localStorage.getItem("access_token") ||
-      localStorage.getItem("token") ||
-      ""
-    );
+  return localStorage.getItem("token") || "";
   }
 
   function applyUserUI(rawName, rawEmail) {
@@ -49,7 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   async function loadProfileFromDB() {
-    const authToken = localStorage.getItem("fitrium_token");
+    const authToken = localStorage.getItem("token");
     if (!authToken) return;
 
     try {
@@ -252,7 +247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (data.email) localStorage.setItem("fitrium_email", data.email);
         applyUserUI(name, data.email);
       } else {
-        ["fitrium_token", "fitrium_user", "fitrium_email", "fitrium_profile"].forEach((k) =>
+        ["token", "fitrium_user", "fitrium_email", "fitrium_profile"].forEach((k) =>
           localStorage.removeItem(k)
         );
         applyUserUI("User", "");
@@ -836,7 +831,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const userEmail = data.email || email;
-    localStorage.setItem("fitrium_token", data.access_token);
+    localStorage.setItem("token", data.access_token);
     localStorage.setItem("fitrium_user", data.username);
     localStorage.setItem("fitrium_email", userEmail);
     applyUserUI(data.username, userEmail);
@@ -873,7 +868,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("profileForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const authToken = localStorage.getItem("fitrium_token");
+    const authToken = localStorage.getItem("token");
     if (!authToken) {
       alert("Session expired. Please log in again.");
       window.location.replace("login.html");
@@ -905,7 +900,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const data = await res.json();
       if (res.status === 401) {
-        localStorage.removeItem("fitrium_token");
+        localStorage.removeItem("token");
         alert("Session expired or invalid. Please log in again.");
         window.location.replace("login.html");
         return;
